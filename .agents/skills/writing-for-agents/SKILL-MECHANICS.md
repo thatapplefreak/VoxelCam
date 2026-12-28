@@ -1,33 +1,22 @@
-# Skill & Rule Mechanics (Antigravity + Gemini Neon)
+# Skill mechanics
 
-The Antigravity-specific branch of [`writing-for-agents`](SKILL.md): discovery paths, budgets, frontmatter, invocation choices, and Gemini Neon formatting rules.
+The skill-specific branch of [`writing-for-agents`](SKILL.md): what changes when the document is a skill (frontmatter, the invocation choice, and router skills). Everything else about writing it is the universal reference in `SKILL.md`.
 
-## Antigravity Budgets & Limits
-
-- **24 KB per-file hard cap (`24,000` bytes)**: Every rule file (`AGENTS.md`, `GEMINI.md`, `.agents/rules/*.md`) and any preloaded `SKILL.md` body is truncated at 24,000 bytes (after expanding `@[label](path)` includes). Split large guides before they approach this ceiling.
-- **20,000-token always-on rules budget**: All active global and `always_on` rules share one 20K-token pool; over-budget files are demoted to path + description pointers.
-- **20,000-token customization budget**: User skills (name + path + description), custom subagents, workflows, and MCP tools share a separate 20K-token pool.
-- **Flat rule scanning**: `.agents/rules/*.md` scans only immediate children (not nested subdirectories unless registered in `.agents/rules.json`). Every `.agents/rules/*.md` file **must** begin with valid YAML frontmatter declaring `trigger: always_on | glob | model_decision | manual` (invalid or missing triggers are silently discarded).
-
-## Skill Invocation (`.agents/skills/<name>/SKILL.md`)
+## Invocation
 
 Two choices, trading the two loads:
 
-- **Model-invoked** (default): Omit `disable-model-invocation`. Write a model-facing `description` (1–1,024 chars) carrying the trigger branches. Both the agent (via `lookup_skill` / `lookup_skills`) and the user (via `/<name>`) can invoke it. Pays permanent context load in the customization budget.
-- **User-invoked**: Set `disable-model-invocation: true`. The description stays out of automatic model triggering; only the human typing `/<name>` runs it. Zero automatic context load, at the cost of human cognitive load.
+- A **model-invoked** skill keeps a `description`, so the agent can fire it autonomously, and other skills can reach it. You can still type its name: model-invocation always _includes_ user reach; a description only ever adds agent discovery, never removes the human's. The description is the skill's top-level context pointer, forced to stay loaded at all times: permanent context load in exchange for discoverability. A model-invoked skill whose content is all reference is also one home for shared reference: another skill can invoke it, so reference needed by several skills lives in one place. Mechanics: omit `disable-model-invocation`, and write a model-facing description carrying the trigger branches (the pointer-writing rules in `SKILL.md` apply in full).
+- A **user-invoked** skill strips the description from the agent's reach: only the human typing its name can invoke it, and no other skill can. Zero context load, but it spends cognitive load: you are the index that must remember it exists. Mechanics: set `disable-model-invocation: true`; the `description` becomes human-facing: a one-line summary, trigger lists stripped.
 
-Pick model-invocation only when the agent must reach the skill on its own, or another skill must load it via `lookup_skill`.
+Pick model-invocation only when the agent must reach the skill on its own, or another skill must. If it only ever fires by hand, make it user-invoked and pay no context load.
 
-Shared reference needed by multiple user-invoked skills should live in a plain file outside the skill system (or a `model_decision` rule in `.agents/rules/`).
+Shared reference that two user-invoked skills both need can live in neither: with no descriptions, neither can fire the other. Push it to a plain file outside the skill system: external reference any skill can point at.
 
-## Splitting by Invocation & Router Skills
+## Splitting by invocation
 
-- Split off a model-invoked skill only when a distinct leading word should trigger it autonomously or another skill must load it via `lookup_skill`.
-- When user-invoked skills multiply past what a human can remember, add a **router skill** (like `/ask-matt`): one user-invoked skill that names the others and when to reach for each.
+The invocation cut of splitting (the sequence cut lives in `SKILL.md`): split off a model-invoked skill when you have a distinct leading word that should trigger it on its own (a trigger word you actually use in your prompts), or another skill must reach it. You pay context load for the new always-loaded description, so that independent reach has to be worth it.
 
-## Writing for Gemini Neon
+## Router skills
 
-- **Single delimiter format**: Use clean Markdown headings, tables, and bullets consistently within a file (do not mix XML tags and Markdown headings in the same document).
-- **Direct, front-loaded constraints**: State the goal, hard invariants, and runnable verification commands up front; omit persuasive filler and redundant chain-of-thought instructions (Neon controls reasoning depth natively via `thinking_level`).
-- **Keep always-on instructions static and lean**: Gemini 4 automatically applies implicit context caching (95% input discount) on stable prefixes ≥ 4,096 tokens. Keeping `AGENTS.md` concise and pushing subsystem guides into `glob` / `model_decision` rules preserves cache stability and attention.
-- **Explicit runnable checks**: End procedural sections with the exact command or test class that proves completion.
+When user-invoked skills multiply past what you can remember, that piled-up cognitive load is cured by a **router skill**: one user-invoked skill that names the others and when to reach for each, so the human has one skill to remember instead of many. It can only hint, never fire them: user-invoked skills have no description, so nothing but the human can reach them.

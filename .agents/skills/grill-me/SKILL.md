@@ -4,4 +4,4 @@ description: A relentless interview to sharpen a plan or design.
 disable-model-invocation: true
 ---
 
-Load the `grilling` skill via `lookup_skill`.
+Call the Skill tool with "grilling".

@@ -78,6 +78,12 @@ Detailed invariants live in `.agents/rules/` and load automatically by file patt
 
 ## Agent Skills
 
+`.agents/skills/` vendors pristine upstream [`mattpocock/skills`](https://github.com/mattpocock/skills) (`a4351dd`, v1.3.2, MIT) so they stay unmodified and easy to refresh. When running them in Antigravity, apply this mapping:
+
+- **Skill calls**: `"Call the Skill tool with X"` → `lookup_skill` (or `lookup_skills` when loading two skills together, e.g., `grilling` and `domain-modeling`).
+- **Subagents**: Fresh-context subagent steps → `invoke_subagent` (`self` for writes, `research` for read-only; use `workspace: "share"`/`"branch"` where supported locally, or `/swarm` when coordinating parallel workers).
+- **Commands & rules**: `/clear` → start a new chat (`/new` in CLI); built-in `/grill-me` takes precedence over the vendored `grill-me` skill (use `/grilling` or `/grill-with-docs` for the round-based frontier interview). When skills reference `CLAUDE.md` or coding standards (`/code-review`, `/retro`, `/setup-matt-pocock-skills`), target `AGENTS.md` and `.agents/rules/*.md` (respecting the 24 KB per-file cap and `glob`/`model_decision` triggers).
+
 ### Issue tracker
 
 Issues live in GitHub Issues on `thatapplefreak/VoxelCam`. See `docs/agents/issue-tracker.md`.

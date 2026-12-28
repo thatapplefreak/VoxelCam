@@ -4,4 +4,4 @@ description: A relentless interview to sharpen a plan or design, which also crea
 disable-model-invocation: true
 ---
 
-Load both `grilling` and `domain-modeling` via `lookup_skills`.
+Call the Skill tool twice, for "grilling" and "domain-modeling".

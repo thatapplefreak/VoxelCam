@@ -1,11 +1,11 @@
 ---
 name: writing-for-agents
-description: Writing documents for Antigravity agents and Gemini Neon. Use when creating or editing skills, AGENTS.md, GEMINI.md, or .agents/rules/*.md.
+description: Writing documents for agents. Use when creating or editing skills, or modifying AGENTS.md or CLAUDE.md.
 ---
 
-Reference for writing any document an agent consumes: a skill (`.agents/skills/<name>/SKILL.md`), a rule (`AGENTS.md`, `GEMINI.md`, `.agents/rules/*.md`), or a doc reached by a pointer. The packaging differs; the writing does not: the same levers make each one predictable, since the agent takes the same _process_ every run rather than producing the same output.
+Reference for writing any document an agent consumes: a skill, an `AGENTS.md` / `CLAUDE.md`, a doc reached by a pointer. The packaging differs; the writing does not: the same levers make each one predictable, since the agent takes the same _process_ every run rather than producing the same output.
 
-When the document you're writing is a skill or Antigravity rule, read [`SKILL-MECHANICS.md`](SKILL-MECHANICS.md) for frontmatter, size limits, invocation choice, and Gemini Neon formatting rules.
+When the document you're writing is a skill, read [`SKILL-MECHANICS.md`](SKILL-MECHANICS.md) for frontmatter, invocation choice, and router skills.
 
 ## Context pointers
 
