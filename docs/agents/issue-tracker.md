@@ -49,6 +49,6 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
 - **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then append a context pointer (gist + link) to the map's Decisions-so-far.
 
-## In Claude Code cloud sessions
+## In Antigravity Remote Agents
 
-GitHub's GraphQL API is blocked there, so `gh issue ...` and `gh repo view` fail with HTTP 403. Use the GitHub MCP tools (`mcp__github__issue_write`, `issue_read`, `list_issues`, `add_issue_comment`) or the REST API through `gh api repos/thatapplefreak/VoxelCam/issues...` instead. Local `gh` is unaffected.
+With the GitHub plugin connected, `gh` is preinstalled and authenticated on `PATH` (including GraphQL and REST via `gh issue ...` and `gh api`). If a command reports missing GitHub auth, ask the user to connect or reconnect the GitHub plugin rather than running `gh auth login`.

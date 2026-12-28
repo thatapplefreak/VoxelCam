@@ -74,7 +74,7 @@ dependencies {
 	gametestImplementation "net.fabricmc.fabric-api:fabric-client-gametest-api-v1:${project.client_gametest_version}"
 
 	// Plain compileOnly, not Loom's "mod" variant: 26.3 has no mappings to remap through (see
-	// CLAUDE.md), so there is nothing for a mod-aware configuration to do here that compileOnly
+	// AGENTS.md and .agents/rules/mc26-api-traps.md), so there is nothing for a mod-aware configuration to do here that compileOnly
 	// does not already — and it compiles VoxelCamModMenu against the API without requiring the
 	// player to have Mod Menu installed, since there is no corresponding "depends" entry in
 	// fabric.mod.json and the entrypoint class is simply never loaded if it is absent.

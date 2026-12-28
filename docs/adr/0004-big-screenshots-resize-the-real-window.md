@@ -23,5 +23,5 @@ game would draw at that size, not a reimplementation of it.
   throws above it.
 - This is a state machine with hazards, and each was found by a bug: no restore while a readback
   is in flight, a generation tag on each readback, the window size saved on only one transition,
-  and the capture gate checked twice. `CLAUDE.md` documents each. Changing the approach means
+  and the capture gate checked twice. `.agents/rules/capture-and-hud.md` documents each. Changing the approach means
   rediscovering them.
