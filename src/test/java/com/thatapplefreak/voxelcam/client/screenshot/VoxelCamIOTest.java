@@ -1025,6 +1025,20 @@ class VoxelCamIOTest {
 	}
 
 	@Test
+	void aFolderPreviewTakesTheFirstTwelveFrames() throws IOException {
+		File run = timelapseRun("2026-12-29_15.13.00");
+		for (int i = 1; i <= 13; i++) {
+			frame(run, String.format(java.util.Locale.ROOT, "frame-%02d.png", i));
+		}
+
+		List<File> preview = VoxelCamIO.folderPreviewFrames(run, 12);
+
+		assertEquals(12, preview.size());
+		assertEquals("frame-01.png", preview.get(0).getName());
+		assertEquals("frame-12.png", preview.get(11).getName());
+	}
+
+	@Test
 	void browsingATimelapseFolderListsItsFrames() throws IOException {
 		File run = timelapseRun("2026-12-29_15.13.00");
 		frame(run, "b.png");

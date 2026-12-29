@@ -105,9 +105,9 @@
 	"voxelcam.capturemenu.timelapse.stop": "Stop Timelapse",
 	"voxelcam.timelapse.ticks": "%st",
 	"voxelcam.timelapse.open": "Open",
+	"voxelcam.timelapse.folder": "Timelapse",
 	"voxelcam.timelapse.back": "Back",
 	"voxelcam.timelapse.details": "%s screenshots",
-	"voxelcam.tooltip.opentimelapse": "Open this timelapse",
 	"voxelcam.tooltip.back": "Back to the screenshots",
 
 	"voxelcam.bigshot.current": "Big screenshot size is %s. Hold F2 and aim to pick it.",

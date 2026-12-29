@@ -22,7 +22,8 @@
 			"com.thatapplefreak.voxelcam.gametest.MomentCaptureTest",
 			"com.thatapplefreak.voxelcam.gametest.CaptureStatusHudTest",
 			"com.thatapplefreak.voxelcam.gametest.ManagerFocusTest",
-			"com.thatapplefreak.voxelcam.gametest.TimelapseCaptureTest"
+			"com.thatapplefreak.voxelcam.gametest.TimelapseCaptureTest",
+			"com.thatapplefreak.voxelcam.gametest.TimelapseFolderTest"
 		]
 	},
 	"depends": {

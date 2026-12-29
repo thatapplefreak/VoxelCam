@@ -39,7 +39,7 @@ or by leaving the world.
 _Avoid_: Interval capture, slideshow, time-lapse (as two words in code or docs)
 
 **Timelapse folder**:
-The folder for one timelapse run, under `timelapse` in the screenshots folder, named by the time the run started. The manager shows it as one row.
+The folder for one timelapse run, under `timelapse` in the screenshots folder, named by the time the run started. The manager shows it as one folder row, and Open on that row browses its frames.
 _Avoid_: Timelapse album, sequence folder
 
 **Frame** (of a burst):

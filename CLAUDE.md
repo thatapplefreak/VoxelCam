@@ -562,10 +562,17 @@ Two things are load-bearing:
 
 **Timelapse folders** — each run writes into `screenshots/timelapse/<yyyy-MM-dd_HH.mm.ss>/`
 (ADR-0016). The main list adds one row per non-empty run and never lists the frames inside.
-Opening the row lists that folder; Back, or Escape, returns. A folder row previews its first
-frame by name. Star and share act on that frame, or on the selected frame once the folder is
-open. Rename and delete take the folder. Export animation is offered for a folder of two or
-more frames and writes beside the first frame, inside the folder.
+The row reads as a folder: a folder shape around the cover, the label Timelapse, and the
+frame count. The selected folder row has an Open control on its right; double-click and Enter
+open it too. Opening lists that folder; Back, or Escape, returns. The bottom-left Folder
+button stays the OS file browser on the main list, including while a folder row is selected.
+A selected folder previews up to twelve frames as a thumbnail grid (`FolderPreviewLayout`),
+loaded through `ScreenshotImageCache` like any other thumbnail, with the capture-status
+spinner while any of those thumbnails is still loading. Leaving the folder releases those
+thumbnails, keeping the cover the list row still draws. Star and share act on the cover, or
+on the selected frame once the folder is open. Rename and delete take the folder. Export
+animation is offered for a folder of two or more frames and writes beside the first frame,
+inside the folder.
 
 **Manager UI** — `GuiScreenShotManager` is the hub: `ScreenshotListWidget` (rows) on the left,
 preview on the right, actions along the bottom. `VoxelCamIO` owns the file list, current selection,

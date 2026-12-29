@@ -133,7 +133,9 @@ N ticks, for a build or a farm you want to watch over a session. Start it
 from the capture menu or `/voxelcam timelapse`. The status line shows the
 run; hold `F2` to stop it. Each run is kept in its own folder under
 `screenshots/timelapse/`, and the manager lists that folder rather than every
-frame. Underneath, 26.4
+frame. The row is marked as a timelapse folder, Open on the selected row
+browses its frames, and the preview shows a grid of those frames. The Folder
+button still opens the screenshots folder on your computer. Underneath, 26.4
 changed how screens draw and how textures are uploaded, so the manager, the
 buttons and the command all follow that.
 

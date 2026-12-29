@@ -104,10 +104,10 @@
 	"voxelcam.capturemenu.timelapse": "Time-lapse",
 	"voxelcam.capturemenu.timelapse.stop": "Belay Time-lapse",
 	"voxelcam.timelapse.ticks": "%st",
-	"voxelcam.timelapse.open": "Open 'er up",
+	"voxelcam.timelapse.open": "Open",
+	"voxelcam.timelapse.folder": "Time-lapse",
 	"voxelcam.timelapse.back": "Back t' th' chest",
 	"voxelcam.timelapse.details": "%s maps",
-	"voxelcam.tooltip.opentimelapse": "Open this time-lapse",
 	"voxelcam.tooltip.back": "Back t' th' maps",
 
 	"voxelcam.bigshot.current": "Yer big map size be %s. Hold F2 an' aim t' pick it.",

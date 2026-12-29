@@ -197,6 +197,15 @@ public final class VoxelCamIO {
 		return pngsIn(folder);
 	}
 
+	/** The frames a folder preview shows: the first {@code max} in name order. */
+	public static List<File> folderPreviewFrames(File folder, int max) {
+		List<File> frames = timelapseFrames(folder);
+		if (frames.size() <= max) {
+			return frames;
+		}
+		return List.copyOf(frames.subList(0, max));
+	}
+
 	/**
 	 * Bytes a size sort and the caption use. A folder's own length is not its contents,
 	 * so a timelapse folder sums its PNGs. An ordinary file still pays one {@code length()}.

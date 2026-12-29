@@ -7,6 +7,7 @@ import com.thatapplefreak.voxelcam.client.screenshot.AnimatedPng;
 import com.thatapplefreak.voxelcam.client.screenshot.AnimationPreview;
 import com.thatapplefreak.voxelcam.client.screenshot.BurstFrame;
 import com.thatapplefreak.voxelcam.client.screenshot.CaptureContext;
+import com.thatapplefreak.voxelcam.client.screenshot.CaptureStatusHud;
 import com.thatapplefreak.voxelcam.client.screenshot.MomentTag;
 import com.thatapplefreak.voxelcam.client.screenshot.ScreenshotImageCache;
 import com.thatapplefreak.voxelcam.client.screenshot.SortMode;
@@ -79,7 +80,6 @@ public class GuiScreenShotManager extends Screen {
 	private Button filmstripScrollLeftButton;
 	private Button filmstripScrollRightButton;
 	private Button folderButton;
-	private Button openTimelapseButton;
 	private Button backButton;
 
 	private String searchText = "";
@@ -89,6 +89,9 @@ public class GuiScreenShotManager extends Screen {
 	private File selected;
 	/** The timelapse folder the list is showing, or null on the main list. */
 	private File openFolder;
+	/** Thumbnails the folder preview asked for, released when the selection leaves that folder. */
+	private List<File> folderGridFrames = List.of();
+	private File folderGridFor;
 	/** Which frame of the selected burst the preview is showing — null means the key itself.
 	 * Meaningless (and always null) unless {@code selected} is currently a burst key. */
 	private File previewFrame;
@@ -140,6 +143,9 @@ public class GuiScreenShotManager extends Screen {
 		// since toggleFavoritesOnly() already wrote the same value back here, and it is what
 		// picks up whatever was on disk the very first time this screen ever opens.
 		favoritesOnly = VoxelCamConfig.current().favoritesOnly;
+		// A rebuild can follow a delete or a rename inside the folder, so the preview
+		// frame list is read again rather than kept from the last selection.
+		releaseFolderGrid();
 
 		if (openFolder != null && VoxelCamIO.timelapseFrames(openFolder).isEmpty()) {
 			// The last frame was deleted from inside the folder. An empty run is not a row.
@@ -265,13 +271,11 @@ public class GuiScreenShotManager extends Screen {
 				filmstripButtonY, FILMSTRIP_SCROLL_BUTTON_WIDTH));
 
 		int leftWidth = Math.round((listWidth - GAP) / 2F);
-		// Same slot, three jobs: the native screenshots folder, opening the selected run,
-		// and leaving a run. Visibility is set in updateButtonStates.
+		// The OS file browser on the main list, and Back while a run is open. Opening a
+		// timelapse folder in the manager is the Open control on that row, not this slot.
 		folderButton = addRenderableWidget(button("voxelcam.openscreenshotsfolder.short", "voxelcam.tooltip.openfolder",
 				b -> Util.ioPool().execute(() -> NativeShare.openFolder(screenshotsDir)),
 				MARGIN, actionsY, leftWidth));
-		openTimelapseButton = addRenderableWidget(button("voxelcam.timelapse.open", "voxelcam.tooltip.opentimelapse",
-				b -> openTimelapseFolder(selected), MARGIN, actionsY, leftWidth));
 		backButton = addRenderableWidget(button("voxelcam.timelapse.back", "voxelcam.tooltip.back",
 				b -> leaveTimelapseFolder(), MARGIN, actionsY, leftWidth));
 		addRenderableWidget(button("voxelcam.done", null, b -> onClose(),
@@ -394,7 +398,37 @@ public class GuiScreenShotManager extends Screen {
 		}
 		selected = file;
 		VoxelCamIO.selectPhoto(file);
+		syncFolderGrid();
 		updateButtonStates();
+	}
+
+	/**
+	 * Keeps the folder preview's thumbnail set in step with the selection, and releases
+	 * the previous set. Thumbnails are otherwise uncapped, and walking a list of runs
+	 * would leave every frame of every folder resident for the session.
+	 */
+	private void syncFolderGrid() {
+		File folder = VoxelCamIO.isTimelapseFolder(selected) ? selected : null;
+		if (Objects.equals(folder, folderGridFor)) {
+			return;
+		}
+		releaseFolderGrid();
+		folderGridFor = folder;
+		folderGridFrames = folder == null
+				? List.of()
+				: VoxelCamIO.folderPreviewFrames(folder, FolderPreviewLayout.MAX_THUMBS);
+	}
+
+	private void releaseFolderGrid() {
+		File cover = folderGridFor == null ? null : VoxelCamIO.folderCover(folderGridFor);
+		for (File frame : folderGridFrames) {
+			// The list row still draws the cover, so that one thumbnail stays.
+			if (cover == null || !frame.equals(cover)) {
+				ScreenshotImageCache.release(frame);
+			}
+		}
+		folderGridFrames = List.of();
+		folderGridFor = null;
 	}
 
 	/** The rows as shown, for {@link DeletePopup}: a delete moves the selection to the row next
@@ -424,8 +458,7 @@ public class GuiScreenShotManager extends Screen {
 
 		boolean browsing = openFolder != null;
 		boolean folderSelected = hasSelection && VoxelCamIO.isTimelapseFolder(selected);
-		folderButton.setVisible(!browsing && !folderSelected);
-		openTimelapseButton.setVisible(!browsing && folderSelected);
+		folderButton.setVisible(!browsing);
 		backButton.setVisible(browsing);
 
 		boolean hasFilmstrip = hasSelection && VoxelCamIO.burstFrameCount(selected) > 0;
@@ -879,12 +912,17 @@ public class GuiScreenShotManager extends Screen {
 		// A burst key reserves a band at the bottom of the preview for its filmstrip; a plain
 		// screenshot's preview uses the whole area, exactly as before this feature existed.
 		boolean hasFilmstrip = VoxelCamIO.burstFrameCount(selected) > 0;
-		boolean folderExport = VoxelCamIO.isTimelapseFolder(selected)
-				&& VoxelCamIO.timelapseFrameCount(selected) >= 2;
+		boolean folderSelected = VoxelCamIO.isTimelapseFolder(selected);
+		boolean folderExport = folderSelected && VoxelCamIO.timelapseFrameCount(selected) >= 2;
 		int imageHeight = previewHeight - (hasFilmstrip || folderExport ? FILMSTRIP_HEIGHT : 0);
+		if (folderSelected) {
+			extractFolderGrid(context, imageHeight);
+			extractPreviewChrome(context, imageHeight, null);
+			return;
+		}
 		// null means "the key" — the ordinary case, and the only one possible when there is no
-		// filmstrip to have highlighted anything else in. A folder shows its cover frame.
-		File shown = previewFrame != null ? previewFrame : VoxelCamIO.previewFile(selected);
+		// filmstrip to have highlighted anything else in.
+		File shown = previewFrame != null ? previewFrame : selected;
 		if (shown == null) {
 			return;
 		}
@@ -921,13 +959,18 @@ public class GuiScreenShotManager extends Screen {
 			extractFilmstrip(context);
 		}
 
+		extractPreviewChrome(context, imageHeight, shown);
+	}
+
+	/** Export progress, a failed action, and the details line under the preview. */
+	private void extractPreviewChrome(GuiGraphicsExtractor context, int imageHeight, File shown) {
 		// Over the image rather than in the details line, which is small, grey and easy to miss.
 		// An export takes seconds for a long burst — it decodes and re-encodes every frame twice —
 		// and so does decoding an animation's frames for the preview the first time it is shown.
 		if (exporting) {
 			extractProgress(context, Component.translatable("voxelcam.burst.exporting"),
 					exportFramesDone, exportFramesTotal, imageHeight);
-		} else if (ScreenshotMetadata.animationFrames(shown) > 0) {
+		} else if (shown != null && ScreenshotMetadata.animationFrames(shown) > 0) {
 			float loading = AnimationPreview.loadingProgress(shown);
 			if (loading >= 0F) {
 				int total = ScreenshotMetadata.animationFrames(shown);
@@ -946,6 +989,53 @@ public class GuiScreenShotManager extends Screen {
 
 		context.centeredText(font, Component.literal(detailsLine(selected)).withStyle(ChatFormatting.GRAY),
 				previewX + previewWidth / 2, previewY + previewHeight + 4, 0xFFA0A0A0);
+	}
+
+	/**
+	 * Up to twelve thumbnails of the selected run. Each {@code get} starts an async decode
+	 * and returns null until the upload lands, which is when the spinner stays up.
+	 */
+	private void extractFolderGrid(GuiGraphicsExtractor context, int imageHeight) {
+		syncFolderGrid();
+		List<FolderPreviewLayout.Cell> cells = FolderPreviewLayout.cells(
+				previewX, previewY, previewWidth, imageHeight, folderGridFrames.size());
+		boolean loading = false;
+		int drawn = Math.min(cells.size(), folderGridFrames.size());
+		for (int i = 0; i < drawn; i++) {
+			FolderPreviewLayout.Cell cell = cells.get(i);
+			File frame = folderGridFrames.get(i);
+			context.fill(cell.x(), cell.y(), cell.x() + cell.size(), cell.y() + cell.size(), 0xFF1A1A1A);
+			ScreenshotImageCache.Loaded thumb = ScreenshotImageCache.get(frame, true);
+			if (thumb == null) {
+				if (!ScreenshotImageCache.hasFailed(frame, true)) {
+					loading = true;
+				}
+				continue;
+			}
+			float scale = Math.min((float) cell.size() / thumb.width(), (float) cell.size() / thumb.height());
+			int drawWidth = Math.max(1, Math.round(thumb.width() * scale));
+			int drawHeight = Math.max(1, Math.round(thumb.height() * scale));
+			context.blit(GuiPipeline.TEXTURED, thumb.id(),
+					cell.x() + (cell.size() - drawWidth) / 2, cell.y() + (cell.size() - drawHeight) / 2,
+					0F, 0F, drawWidth, drawHeight, thumb.width(), thumb.height(), thumb.width(), thumb.height());
+		}
+		int extra = VoxelCamIO.timelapseFrameCount(selected) - drawn;
+		if (extra > 0 && drawn > 0) {
+			FolderPreviewLayout.Cell last = cells.get(drawn - 1);
+			String more = "+" + extra;
+			int badgeWidth = font.width(more) + 4;
+			context.fill(last.x() + last.size() - badgeWidth, last.y() + last.size() - 11,
+					last.x() + last.size(), last.y() + last.size(), 0xCC101010);
+			context.text(font, Component.literal(more),
+					last.x() + last.size() - badgeWidth + 2, last.y() + last.size() - 10, 0xFFFFFFFF);
+		}
+		if (loading) {
+			int size = CaptureStatusHud.spinnerSize();
+			CaptureStatusHud.extractSpinner(context,
+					previewX + (previewWidth - size) / 2,
+					previewY + (imageHeight - size) / 2,
+					Util.getMillis());
+		}
 	}
 
 	/**
@@ -1067,6 +1157,7 @@ public class GuiScreenShotManager extends Screen {
 
 	@Override
 	public void onClose() {
+		releaseFolderGrid();
 		ScreenshotImageCache.releaseAll();
 		AnimationPreview.releaseAll();
 		ScreenshotMetadata.forgetAll();
