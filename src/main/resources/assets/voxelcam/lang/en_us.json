@@ -5,6 +5,8 @@
 
 	"voxelcam.hud.saving": "Saving screenshot…",
 	"voxelcam.hud.recording": "Recording, %ss left",
+	"voxelcam.hud.timelapse": "Timelapse %s/%s — /voxelcam timelapse stop",
+	"voxelcam.hud.timelapse.cancel": "/voxelcam timelapse stop",
 
 	"voxelcam.savingpleasewait": "Still saving, try again in a moment",
 	"voxelcam.recordingpleasewait": "Still recording a burst, try again when it ends",
@@ -155,5 +157,17 @@
 	"voxelcam.tooltip.moment.newdimension": "Capture the first time you arrive in a dimension",
 	"voxelcam.moment.subject": "%s: %s",
 	"voxelcam.moment.saved": "%s — saved as %s",
-	"voxelcam.animation.details": "Animation, %s frames"
+	"voxelcam.animation.details": "Animation, %s frames",
+
+	"voxelcam.timelapse.started": "Timelapse started: %s screenshots, one every %s ticks. Stop with /voxelcam timelapse stop",
+	"voxelcam.timelapse.cancelled": "Timelapse stopped: %s of %s saved, %s skipped",
+	"voxelcam.timelapse.finished": "Timelapse finished: %s screenshots",
+	"voxelcam.timelapse.finished.dropped": "Timelapse finished: %s of %s saved, %s skipped",
+	"voxelcam.timelapse.already": "A timelapse is already running. Stop it with /voxelcam timelapse stop",
+	"voxelcam.timelapse.invalidcount": "Count must be between 1 and %s",
+	"voxelcam.timelapse.invalidinterval": "Interval must be between %s and %s ticks",
+	"voxelcam.timelapse.unavailable": "A timelapse needs a world open",
+	"voxelcam.timelapse.idle": "No timelapse is running. Start one with /voxelcam timelapse <interval> <count>",
+	"voxelcam.timelapse.status": "Timelapse: %s of %s saved, %s skipped. Stop with /voxelcam timelapse stop",
+	"voxelcam.timelapse.notrunning": "No timelapse is running"
 }

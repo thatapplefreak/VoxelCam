@@ -50,6 +50,10 @@ loom {
 			if (System.getenv("CI") != null) {
 				vmArg "-Dfabric.client.gametest.disableNetworkSynchronizer=true"
 			}
+			// 26.4's Vulkan backend skips CPU devices such as lavapipe unless this is
+			// set. CI has no other Vulkan device, and a local xvfb run is the same
+			// case. A machine with a real GPU still prefers it.
+			vmArg "-Drenderpearl.vulkan.allowcpudevice=true"
 		}
 	}
 }
@@ -70,10 +74,10 @@ dependencies {
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
 	// Not bundled in fabric-api, so it is pinned separately. The +131f8d475d build
-	// suffix is the same one 26.3's bundled modules carry.
+	// suffix is the same one 26.4.1's bundled modules carry.
 	gametestImplementation "net.fabricmc.fabric-api:fabric-client-gametest-api-v1:${project.client_gametest_version}"
 
-	// Plain compileOnly, not Loom's "mod" variant: 26.3 has no mappings to remap through (see
+	// Plain compileOnly, not Loom's "mod" variant: 26.x has no mappings to remap through (see
 	// CLAUDE.md), so there is nothing for a mod-aware configuration to do here that compileOnly
 	// does not already — and it compiles VoxelCamModMenu against the API without requiring the
 	// player to have Mod Menu installed, since there is no corresponding "depends" entry in

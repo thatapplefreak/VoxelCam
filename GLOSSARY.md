@@ -32,6 +32,11 @@ _Avoid_: Sequence, series, live photo
 How many seconds a burst covers, from two to five.
 _Avoid_: Burst count, burst size
 
+**Timelapse**:
+A session-only run that takes a plain screenshot every N ticks, started with
+`/voxelcam timelapse` and stopped with `/voxelcam timelapse stop` or by leaving the world.
+_Avoid_: Interval capture, slideshow, time-lapse (as two words in code or docs)
+
 **Frame** (of a burst):
 One screenshot within a burst.
 _Avoid_: Sub-frame, sub-image

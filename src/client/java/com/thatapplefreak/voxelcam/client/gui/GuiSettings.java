@@ -128,8 +128,8 @@ public class GuiSettings extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-		super.extractRenderState(context, mouseX, mouseY, delta);
+	public void extractRenderState(GuiGraphicsExtractor context) {
+		super.extractRenderState(context);
 
 		context.centeredText(font, title, width / 2, 14, 0xFFFFFFFF);
 		context.centeredText(font, Component.translatable("voxelcam.settings.burstlength", Burst.getSeconds()),

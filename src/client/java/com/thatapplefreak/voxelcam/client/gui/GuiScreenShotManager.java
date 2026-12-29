@@ -14,13 +14,13 @@ import com.thatapplefreak.voxelcam.client.screenshot.VoxelCamIO;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -402,13 +402,13 @@ public class GuiScreenShotManager extends Screen {
 		favoriteButton.active = hasSelection;
 
 		boolean hasFilmstrip = hasSelection && VoxelCamIO.burstFrameCount(selected) > 0;
-		setAsKeyButton.visible = hasFilmstrip;
+		setAsKeyButton.setVisible(hasFilmstrip);
 		// Active only once a non-key frame is actually highlighted: promoting the key to itself
 		// is a no-op VoxelCamIO.setAsKey already refuses, so the button starts disabled instead
 		// of accepting a click that does nothing. And not during an export, for the reason
 		// setSelectedFrameAsKey() gives.
 		setAsKeyButton.active = hasFilmstrip && previewFrame != null && !exporting;
-		exportAnimationButton.visible = hasFilmstrip;
+		exportAnimationButton.setVisible(hasFilmstrip);
 		exportAnimationButton.active = hasFilmstrip && !exporting;
 		if (hasFilmstrip) {
 			exportAnimationButton.setTooltip(Tooltip.create(Component.translatable(
@@ -420,8 +420,8 @@ public class GuiScreenShotManager extends Screen {
 		// first time it is asked about a burst.
 		int cellCount = hasFilmstrip ? VoxelCamIO.burstFrameCount(selected) + 1 : 0;
 		clampFilmstripScroll(cellCount);
-		filmstripScrollLeftButton.visible = hasFilmstrip;
-		filmstripScrollRightButton.visible = hasFilmstrip;
+		filmstripScrollLeftButton.setVisible(hasFilmstrip);
+		filmstripScrollRightButton.setVisible(hasFilmstrip);
 		filmstripScrollLeftButton.active = hasFilmstrip && filmstripScroll > 0;
 		filmstripScrollRightButton.active = hasFilmstrip && filmstripScroll + maxFilmstripCells() < cellCount;
 	}
@@ -735,7 +735,7 @@ public class GuiScreenShotManager extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor context) {
 		// Textures decoded on the loader threads can only be uploaded here, on the
 		// render thread. Extraction still runs on it, even though what it records
 		// is submitted to the GPU later.
@@ -751,7 +751,7 @@ public class GuiScreenShotManager extends Screen {
 
 		// Do NOT call extractBackground() here: extractRenderStateWithTooltipAndSubtitles
 		// already does, and its blur pass throws "Can only blur once per frame" if repeated.
-		super.extractRenderState(context, mouseX, mouseY, delta);
+		super.extractRenderState(context);
 
 		context.centeredText(font, title, width / 2, 14, 0xFFFFFFFF);
 
@@ -811,7 +811,7 @@ public class GuiScreenShotManager extends Screen {
 			float scale = Math.min((float) previewWidth / image.width(), (float) imageHeight / image.height());
 			int drawWidth = Math.max(1, Math.round(image.width() * scale));
 			int drawHeight = Math.max(1, Math.round(image.height() * scale));
-			context.blit(RenderPipelines.GUI_TEXTURED, image.id(),
+			context.blit(GuiPipeline.TEXTURED, image.id(),
 					previewX + (previewWidth - drawWidth) / 2, previewY + (imageHeight - drawHeight) / 2,
 					0F, 0F, drawWidth, drawHeight, image.width(), image.height(), image.width(), image.height());
 		}
@@ -924,7 +924,7 @@ public class GuiScreenShotManager extends Screen {
 						(float) FILMSTRIP_CELL_SIZE / thumb.height());
 				int drawWidth = Math.max(1, Math.round(thumb.width() * scale));
 				int drawHeight = Math.max(1, Math.round(thumb.height() * scale));
-				context.blit(RenderPipelines.GUI_TEXTURED, thumb.id(),
+				context.blit(GuiPipeline.TEXTURED, thumb.id(),
 						x + (FILMSTRIP_CELL_SIZE - drawWidth) / 2, cellY + (FILMSTRIP_CELL_SIZE - drawHeight) / 2,
 						0F, 0F, drawWidth, drawHeight, thumb.width(), thumb.height(), thumb.width(), thumb.height());
 			}

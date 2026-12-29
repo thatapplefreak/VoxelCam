@@ -141,7 +141,7 @@ public final class ScreenshotHandler {
 
 	/** Takes a plain screenshot of the given frame, refusing while another save is in flight. */
 	static void captureNow(RenderTarget framebuffer) {
-		if (BigScreenshot.isBusy() || Burst.isBusy() || !beginSave(1)) {
+		if (BigScreenshot.isBusy() || Burst.isBusy() || Timelapse.isRunning() || !beginSave(1)) {
 			CaptureStatus.postBusy();
 			return;
 		}
@@ -171,6 +171,37 @@ public final class ScreenshotHandler {
 			return false;
 		}
 		return true;
+	}
+
+	/**
+	 * One frame of a running {@link Timelapse}. Silent on refusal, like {@link #captureMoment}:
+	 * a skipped interval is counted at the end of the run, not announced once per miss.
+	 * The write itself is quiet too — a "saved as" per frame would bury the HUD for the
+	 * whole run.
+	 *
+	 * @return whether the readback was actually issued.
+	 */
+	static boolean captureTimelapse(RenderTarget framebuffer) {
+		if (BigScreenshot.isBusy() || Burst.isBusy() || !beginSave(1)) {
+			return false;
+		}
+		try {
+			Screenshot.takeScreenshot(framebuffer, ScreenshotHandler::saveTimelapseImage);
+		} catch (Throwable t) {
+			endSave();
+			VoxelCamClient.LOGGER.error("Failed to read back a timelapse frame", t);
+			return false;
+		}
+		return true;
+	}
+
+	private static void saveTimelapseImage(NativeImage image) {
+		File screenshotsDir = new File(Minecraft.getInstance().gameDirectory, Screenshot.SCREENSHOT_DIR);
+		if (!screenshotsDir.exists()) {
+			screenshotsDir.mkdirs();
+		}
+		File target = ScreenshotNamer.getScreenshotName(screenshotsDir);
+		saveCapturedImage(image, target, null, null, true);
 	}
 
 	private static void capture(RenderTarget framebuffer) {
@@ -231,6 +262,11 @@ public final class ScreenshotHandler {
 	 * different notice key. Both are null for an ordinary keypress, and never both non-null.
 	 */
 	static void saveCapturedImage(NativeImage image, File target, BurstFrame burst, MomentTag moment) {
+		saveCapturedImage(image, target, burst, moment, false);
+	}
+
+	static void saveCapturedImage(NativeImage image, File target, BurstFrame burst, MomentTag moment,
+			boolean quiet) {
 		// Read while still on the render thread: by the time write() runs on the IO pool, the
 		// player may have moved on to a different frame's state entirely.
 		//
@@ -243,7 +279,7 @@ public final class ScreenshotHandler {
 			CaptureContext context = CaptureContext.capture();
 			// This runs on the render thread, where encoding an oversized PNG would stall the
 			// game for seconds. The slot stays claimed until the write is actually finished.
-			Util.ioPool().execute(() -> write(image, target, context, burst, moment));
+			Util.ioPool().execute(() -> write(image, target, context, burst, moment, quiet));
 			submitted = true;
 		} finally {
 			if (!submitted) {
@@ -260,7 +296,7 @@ public final class ScreenshotHandler {
 	}
 
 	private static void write(NativeImage image, File target, CaptureContext context, BurstFrame burst,
-			MomentTag moment) {
+			MomentTag moment, boolean quiet) {
 		Minecraft client = Minecraft.getInstance();
 		boolean succeeded = false;
 		try (image) {
@@ -269,7 +305,7 @@ public final class ScreenshotHandler {
 			writeOrDiscard(target, burst != null ? file -> writeCompressed(image, file) : image::writeToFile);
 			succeeded = true;
 			embedMetadata(target, context, burst, moment);
-			if (burst == null) {
+			if (burst == null && !quiet) {
 				client.execute(() -> announceSaved(target, moment));
 			}
 		} catch (IOException | RuntimeException e) {
@@ -284,7 +320,7 @@ public final class ScreenshotHandler {
 			// from the finally block would cover both, but that is allocating on the way out of an
 			// out-of-memory failure, ahead of the endSave() that must not be skipped.
 			VoxelCamClient.LOGGER.error("Failed to save screenshot to {}", target, e);
-			if (burst == null) {
+			if (burst == null && !quiet) {
 				client.execute(() -> CaptureStatus.post(CaptureStatus.Kind.FAILED, "voxelcam.savefailed"));
 			}
 		} finally {

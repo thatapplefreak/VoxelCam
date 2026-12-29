@@ -285,8 +285,8 @@ public class SharePopup extends Screen {
 	}
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-		super.extractRenderState(context, mouseX, mouseY, delta);
+	public void extractRenderState(GuiGraphicsExtractor context) {
+		super.extractRenderState(context);
 		int titleY = height / 2 - (BUTTON_HEIGHT + GAP) * 2 - 30;
 		context.centeredText(font, title, width / 2, titleY, 0xFFFFFFFF);
 		context.centeredText(font,

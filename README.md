@@ -28,6 +28,10 @@ Features
   looping animation, at full quality and at the speed it was captured, that plays
   right in the manager. Sharing it hands out an animated WebP copy, which plays
   on Discord, and offers a smaller copy when it is over Discord's 10 MB limit.
+* Start a **timelapse** with `/voxelcam timelapse <interval> <count>`: a plain
+  screenshot every N ticks, up to 500 frames. The top-left status line shows
+  how far it has got and how to stop it (`/voxelcam timelapse stop`). Opening a
+  menu skips that interval and the run keeps going. Leaving the world stops it.
 * Let VoxelCam catch the moments you would have missed: it takes a screenshot
   by itself when you earn an advancement, when a boss is defeated, when you
   die, and the first time you arrive in a dimension. All four are on by
@@ -51,7 +55,7 @@ Features
 Requirements
 ------------
 
-* Minecraft 26.3
+* Minecraft 26.4.1
 * [Fabric Loader](https://fabricmc.net/) 0.20.1 or newer
 * [Fabric API](https://modrinth.com/mod/fabric-api)
 * Java 25 — the runtime the Minecraft launcher already ships with
@@ -63,8 +67,8 @@ VoxelCam is client-side only. Install it in your own game; servers do not need
 it, and you can use it on any server, modded or vanilla.
 
 1. Install [Fabric Loader](https://fabricmc.net/use/installer) 0.20.1 or newer
-   for Minecraft 26.3.
-2. Download [Fabric API](https://modrinth.com/mod/fabric-api) for 26.3.
+   for Minecraft 26.4.1.
+2. Download [Fabric API](https://modrinth.com/mod/fabric-api) for 26.4.1.
 3. Download `voxelcam-2.5.0.jar` from the
    [latest release](https://github.com/thatapplefreak/VoxelCam/releases/latest).
 4. Put both jars in your `mods` folder, creating it if it does not exist:
@@ -79,7 +83,7 @@ hold it to pick a big screenshot or a burst from the capture menu, and press
 `Escape` while it is open to back out without taking anything. Both keys can
 be rebound under Controls, in a VoxelCam category.
 
-VoxelCam targets **Java 25**, the runtime Minecraft 26.3 ships with, so the
+VoxelCam targets **Java 25**, the runtime Minecraft 26.4.1 ships with, so the
 official launcher needs no changes.
 
 Building
@@ -116,6 +120,12 @@ an animated WebP copy that plays on Discord. Underneath, 26.3 moved its GPU
 abstraction into a new package and swapped GLFW for SDL, so the rest of the
 work was following that: the key handling, the pointer in the capture menu, and
 the Save-As dialog, which is SDL's now and opens without a custom caption.
+
+2.6.0 moves from 26.3 to 26.4.1. `/voxelcam timelapse` takes a plain
+screenshot every N ticks, for a build or a farm you want to watch over a
+session. The status line shows the run and how to stop it. Underneath, 26.4
+changed how screens draw and how textures are uploaded, so the manager, the
+buttons and the command all follow that.
 
 AI disclosure
 -------------

@@ -5,6 +5,8 @@
 
 	"voxelcam.hud.saving": "Stowin' th' map…",
 	"voxelcam.hud.recording": "Keepin' watch, %ss t' go",
+	"voxelcam.hud.timelapse": "Time-lapse %s/%s — /voxelcam timelapse stop",
+	"voxelcam.hud.timelapse.cancel": "/voxelcam timelapse stop",
 
 	"voxelcam.savingpleasewait": "Still stowin' th' map, hold yer horses",
 	"voxelcam.recordingpleasewait": "Still keepin' watch on a flurry, hold yer horses till it's done",
@@ -155,5 +157,17 @@
 	"voxelcam.tooltip.moment.newdimension": "Snap a map th' first time ye make landfall somewhere new",
 	"voxelcam.moment.subject": "%s: %s",
 	"voxelcam.moment.saved": "%s — stowed as %s",
-	"voxelcam.animation.details": "Movin' picture, %s maps"
+	"voxelcam.animation.details": "Movin' picture, %s maps",
+
+	"voxelcam.timelapse.started": "Time-lapse started: %s maps, one ev'ry %s ticks. Belay it with /voxelcam timelapse stop",
+	"voxelcam.timelapse.cancelled": "Time-lapse stopped: %s o' %s stowed, %s skipped",
+	"voxelcam.timelapse.finished": "Time-lapse finished: %s maps",
+	"voxelcam.timelapse.finished.dropped": "Time-lapse finished: %s o' %s stowed, %s skipped",
+	"voxelcam.timelapse.already": "A time-lapse be already runnin'. Belay it with /voxelcam timelapse stop",
+	"voxelcam.timelapse.invalidcount": "Th' count must be betwixt 1 and %s",
+	"voxelcam.timelapse.invalidinterval": "Th' interval must be betwixt %s and %s ticks",
+	"voxelcam.timelapse.unavailable": "A time-lapse needs a world open, arr",
+	"voxelcam.timelapse.idle": "No time-lapse be runnin'. Start one with /voxelcam timelapse <interval> <count>",
+	"voxelcam.timelapse.status": "Time-lapse: %s o' %s stowed, %s skipped. Belay it with /voxelcam timelapse stop",
+	"voxelcam.timelapse.notrunning": "No time-lapse be runnin'"
 }

@@ -144,7 +144,7 @@ public final class CaptureMenu {
 			// ticksHeld and re-arm a menu that is already open.
 			return;
 		}
-		if (ScreenshotHandler.isSaving() || BigScreenshot.isBusy() || Burst.isBusy()) {
+		if (ScreenshotHandler.isSaving() || BigScreenshot.isBusy() || Burst.isBusy() || Timelapse.isRunning()) {
 			CaptureStatus.postBusy();
 			return;
 		}

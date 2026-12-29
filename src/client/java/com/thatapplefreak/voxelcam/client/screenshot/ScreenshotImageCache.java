@@ -18,7 +18,6 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -57,11 +56,9 @@ public final class ScreenshotImageCache {
 	/**
 	 * How many full-size previews may stay resident at once.
 	 *
-	 * <p>A full-size entry is expensive in a way a thumbnail is not: {@code DynamicTexture}
-	 * keeps the decoded {@link NativeImage} alive for the texture's lifetime as well as the
-	 * RGBA8 texture itself, so one 4K preview costs about 32 MiB of native heap and another
-	 * 32 MiB of VRAM — neither of them on the Java heap, so no amount of GC pressure reclaims
-	 * them. Thumbnails need no such cap: the list only asks for the rows the viewport shows,
+	 * <p>A full-size entry is expensive in a way a thumbnail is not: the GPU texture is
+	 * RGBA8, so one 4K preview costs about 32 MiB of VRAM, which no amount of GC pressure
+	 * reclaims. Thumbnails need no such cap: the list only asks for the rows the viewport shows,
 	 * and at 128px wide they are ~1/400th of the pixels each.
 	 *
 	 * <p>Three rather than one because selection moves a row at a time, so keeping the
@@ -295,24 +292,20 @@ public final class ScreenshotImageCache {
 			Identifier id = Identifier.fromNamespaceAndPath(VoxelCamClient.MOD_ID, "screenshot_" + (nextId++));
 			int width = image.getWidth();
 			int height = image.getHeight();
-			// DynamicTexture takes ownership and closes the image itself — but only once it
-			// exists, so before that, and if the register throws, freeing it is still on us.
-			DynamicTexture texture = null;
+			// from2dImage copies the pixels and leaves the NativeImage open, so this path
+			// always closes it: a successful upload no longer needs the CPU copy, and a
+			// failed one would otherwise leak it.
 			try {
-				texture = new DynamicTexture(decoded.key().file()::getName, image);
-				Minecraft.getInstance().getTextureManager().register(id, texture);
+				ScreenshotTextures.register(id, decoded.key().file()::getName, image);
 			} catch (Exception e) {
 				VoxelCamClient.LOGGER.warn("Failed to upload screenshot {}", decoded.key().file(), e);
-				if (texture != null) {
-					texture.close();
-				} else {
-					image.close();
-				}
+				image.close();
 				// Neither in flight nor loaded any more, so without this the next frame just
 				// asks for the same decode again.
 				FAILED.add(decoded.key());
 				continue;
 			}
+			image.close();
 			Loaded previous = LOADED.put(decoded.key(), new Loaded(id, width, height));
 			if (previous != null) {
 				Minecraft.getInstance().getTextureManager().release(previous.id());

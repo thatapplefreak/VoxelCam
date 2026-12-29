@@ -10,8 +10,8 @@ import java.util.regex.Pattern;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.ObjectSelectionList;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
@@ -90,7 +90,7 @@ public class ScreenshotListWidget extends ObjectSelectionList<ScreenshotListWidg
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor context, int mouseX, int mouseY, boolean hovered, float delta) {
+		public void extractContent(GuiGraphicsExtractor context, boolean hovered) {
 			int x = getContentX();
 			int y = getContentY();
 			int rowWidth = getContentWidth();
@@ -107,7 +107,7 @@ public class ScreenshotListWidget extends ObjectSelectionList<ScreenshotListWidg
 				float scale = Math.min((float) THUMBNAIL_WIDTH / thumb.width(), (float) thumbHeight / thumb.height());
 				int drawWidth = Math.max(1, Math.round(thumb.width() * scale));
 				int drawHeight = Math.max(1, Math.round(thumb.height() * scale));
-				context.blit(RenderPipelines.GUI_TEXTURED, thumb.id(),
+				context.blit(GuiPipeline.TEXTURED, thumb.id(),
 						thumbX + (THUMBNAIL_WIDTH - drawWidth) / 2, thumbY + (thumbHeight - drawHeight) / 2,
 						0F, 0F, drawWidth, drawHeight, thumb.width(), thumb.height(), thumb.width(), thumb.height());
 			}
@@ -117,7 +117,7 @@ public class ScreenshotListWidget extends ObjectSelectionList<ScreenshotListWidg
 				// blit's params are (u, v, width, height, srcWidth, srcHeight, texW, texH):
 				// the draw size comes before the sampled region size, not after — swapping
 				// them samples a corner of the icon and stretches it, not the whole star.
-				context.blit(RenderPipelines.GUI_TEXTURED, STAR_TEXTURE,
+				context.blit(GuiPipeline.TEXTURED, STAR_TEXTURE,
 						thumbX + THUMBNAIL_WIDTH - BADGE_SIZE - 1, thumbY + 1,
 						0F, 0F, BADGE_SIZE, BADGE_SIZE, BADGE_TEXTURE_SIZE, BADGE_TEXTURE_SIZE,
 						BADGE_TEXTURE_SIZE, BADGE_TEXTURE_SIZE, BADGE_GOLD);

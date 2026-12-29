@@ -2,11 +2,13 @@ package com.thatapplefreak.voxelcam.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.thatapplefreak.voxelcam.client.command.BigScreenshotCommand;
+import com.thatapplefreak.voxelcam.client.command.TimelapseCommand;
 import com.thatapplefreak.voxelcam.client.gui.GuiScreenShotManager;
 import com.thatapplefreak.voxelcam.client.gui.PhotoButton;
 import com.thatapplefreak.voxelcam.client.mixin.KeyMappingAccessor;
 import com.thatapplefreak.voxelcam.client.screenshot.AutoCapture;
 import com.thatapplefreak.voxelcam.client.screenshot.CaptureMenu;
+import com.thatapplefreak.voxelcam.client.screenshot.Timelapse;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -100,6 +102,7 @@ public class VoxelCamClient implements ClientModInitializer {
 				CATEGORY));
 
 		BigScreenshotCommand.register();
+		TimelapseCommand.register();
 
 		// Before anything that could read the settings it restores — the capture menu is
 		// reachable the moment a title screen appears, well before any world loads.
@@ -110,7 +113,10 @@ public class VoxelCamClient implements ClientModInitializer {
 		// Everything AutoCapture remembers is scoped to one connection: which dimensions have been
 		// visited, whether the player was alive, which boss bars are up. A pending capture outliving
 		// the world it was armed in has nothing left to shoot either.
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> AutoCapture.forgetSession());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			AutoCapture.forgetSession();
+			Timelapse.forgetSession();
+		});
 
 		ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
 			if (screen instanceof TitleScreen || screen instanceof PauseScreen) {
@@ -249,6 +255,7 @@ public class VoxelCamClient implements ClientModInitializer {
 		// The two automatic triggers that need no mixin — a death and a first arrival in a dimension
 		// are both plain client state, watched rather than hooked.
 		AutoCapture.tick(client);
+		Timelapse.tick(client);
 		// A screen can appear while the menu is open (Escape, disconnect, inventory…) without the
 		// key itself ever going up; catch that here rather than leaving the cursor stuck freed.
 		if (CaptureMenu.isOpen() && client.gui.screen() != null) {

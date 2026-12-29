@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-VoxelCam is a **client-only Fabric mod** for Minecraft 26.3: an in-game screenshot browser with
+VoxelCam is a **client-only Fabric mod** for Minecraft 26.4.1: an in-game screenshot browser with
 rename/delete, keyless sharing, and oversized capture. Version 2.0.0 was a ground-up port of a
 LiteLoader mod; the pre-2.0 implementation (Twitter/Reddit/Facebook/Imgur uploaders, an image
 editor, a settings panel, a "big screenshot" capture mode) lived in `src/com/` and was **deleted but
@@ -40,6 +40,11 @@ Worth doing before a release: the readback in `BigScreenshot` is the one part of
 correctness is a GPU timing property, and the backend is now a variable underneath it. Both
 backends passed on 26.3.
 
+**26.4 skips CPU Vulkan devices** such as lavapipe unless
+`-Drenderpearl.vulkan.allowcpudevice=true` is set. The `clientGameTest` run config sets it, which
+is what lets CI (and a local xvfb run) start at all: without it both backends fail and the client
+hangs rather than exiting.
+
 **`./gradlew build` does not run the client game tests.** `check` pulls in `test` and vanilla's
 server-side `runGameTest`; `runClientGameTest` is outside `build` entirely, and CI
 (`.github/workflows/`) gets both suites only by invoking `test`, `runClientGameTest` and `build` as
@@ -47,7 +52,7 @@ three separate steps. A green `build` locally says nothing about the client test
 name.
 
 The client game test API is **not bundled in fabric-api** and is pinned separately in
-`gradle.properties` as `client_gametest_version`; its `+131f8d475d` build suffix is the one 26.3's
+`gradle.properties` as `client_gametest_version`; its `+ded5a592ed` build suffix is the one 26.4.1's
 bundled fabric-api modules carry. The suffix changes every version: read it off the
 `fabric-api` POM for the pinned `fabric_version` rather than guessing. `fabricApi { configureTests { ... } }` is what creates the
 `gametest` source set and the `runClientGameTest` task.
@@ -155,7 +160,7 @@ Yarn is gone — its last release ever was `1.21.11+build.6` — and there is no
 ```bash
 # the client jar for the version in gradle.properties
 URL=$(curl -s https://piston-meta.mojang.com/mc/game/version_manifest_v2.json \
-  | python3 -c "import json,sys;d=json.load(sys.stdin);print([v['url'] for v in d['versions'] if v['id']=='26.3'][0])")
+  | python3 -c "import json,sys;d=json.load(sys.stdin);print([v['url'] for v in d['versions'] if v['id']=='26.4.1'][0])")
 curl -s "$(curl -s "$URL" | python3 -c "import json,sys;print(json.load(sys.stdin)['downloads']['client']['url'])")" -o mc.jar
 javap -p -classpath mc.jar net.minecraft.client.gui.components.Button
 ```
