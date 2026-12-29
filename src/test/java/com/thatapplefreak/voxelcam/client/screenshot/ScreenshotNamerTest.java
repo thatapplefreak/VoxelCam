@@ -159,4 +159,42 @@ class ScreenshotNamerTest {
 		assertNull(ScreenshotNamer.burstFrameSuffix("2026-09-05_14.30.00_3.png"));
 		assertEquals("_burst07", ScreenshotNamer.burstFrameSuffix("2026-09-05_14.30.00_burst07.png"));
 	}
+
+	/** One folder per run, under timelapse/, named with the same stamp a screenshot uses. */
+	@Test
+	void aTimelapseRunGetsItsOwnFolderNamedByTheStartTime() {
+		File run = ScreenshotNamer.createTimelapseRun(dir.toFile());
+
+		assertEquals(ScreenshotNamer.TIMELAPSE_FOLDER, run.getParentFile().getName());
+		assertEquals(dir.toFile(), run.getParentFile().getParentFile());
+		assertTrue(run.isDirectory(), run.getPath());
+		assertTrue(run.getName().matches("\\d{4}-\\d{2}-\\d{2}_\\d{2}\\.\\d{2}\\.\\d{2}"), run.getName());
+	}
+
+	@Test
+	void aSecondTimelapseInTheSameSecondGetsACollisionSuffix() {
+		File first = ScreenshotNamer.createTimelapseRun(dir.toFile());
+		File second = ScreenshotNamer.createTimelapseRun(dir.toFile());
+
+		assertTrue(first.isDirectory());
+		assertTrue(second.isDirectory());
+		assertFalse(first.equals(second));
+		// Same second: the collision suffix screenshots already use. A tick into the next
+		// second is also a free name, and both are correct.
+		if (second.getName().startsWith(first.getName())) {
+			assertEquals(first.getName() + "_2", second.getName());
+		} else {
+			assertTrue(second.getName().matches("\\d{4}-\\d{2}-\\d{2}_\\d{2}\\.\\d{2}\\.\\d{2}"),
+					second.getName());
+		}
+	}
+
+	@Test
+	void timelapseFolderNamesUseAsciiDigitsUnderALocaleThatDoesNot() {
+		Locale.setDefault(Locale.forLanguageTag("fa-IR"));
+
+		File run = ScreenshotNamer.createTimelapseRun(dir.toFile());
+
+		assertTrue(run.getName().matches("\\d{4}-\\d{2}-\\d{2}_\\d{2}\\.\\d{2}\\.\\d{2}(_\\d+)?"), run.getName());
+	}
 }

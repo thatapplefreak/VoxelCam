@@ -21,6 +21,12 @@ public final class VoxelCamIO {
 	 * {@link #screenShotFiles}. A key absent here has none. */
 	private static Map<File, Integer> burstCounts = Map.of();
 
+	/** PNG count of each timelapse folder on the main list, from the scan that listed it. */
+	private static Map<File, Integer> timelapseCounts = Map.of();
+
+	/** The frame a timelapse folder's row shows, the first PNG by name. */
+	private static Map<File, File> folderCovers = Map.of();
+
 	private VoxelCamIO() {
 	}
 
@@ -64,6 +70,9 @@ public final class VoxelCamIO {
 		List<File> files = new ArrayList<>();
 		Map<File, Integer> counts = new HashMap<>();
 
+		Map<File, Integer> folderCounts = new HashMap<>();
+		Map<File, File> covers = new HashMap<>();
+
 		if (filesInDir != null) {
 			Map<String, File> byLowerName = new HashMap<>();
 			for (File file : filesInDir) {
@@ -88,9 +97,132 @@ public final class VoxelCamIO {
 			}
 		}
 
+		// Timelapse frames live one folder down, so the root listing above never sees them.
+		// Only the screenshots root has a timelapse/ child; browsing a run lists that run
+		// with the PNG scan alone.
+		addTimelapseFolders(screenshotsDir, needle, files, folderCounts, covers);
+
 		SortMode.current().sort(files);
 		screenShotFiles = files;
 		burstCounts = counts;
+		timelapseCounts = folderCounts;
+		folderCovers = covers;
+	}
+
+	/**
+	 * Adds one row per non-empty run under {@code screenshots/timelapse/}. A folder matches
+	 * the search when its own name matches or any frame inside it does, so a renamed frame
+	 * is still findable from the main list.
+	 */
+	private static void addTimelapseFolders(File screenshotsDir, String needle, List<File> files,
+			Map<File, Integer> folderCounts, Map<File, File> covers) {
+		File root = new File(screenshotsDir, ScreenshotNamer.TIMELAPSE_FOLDER);
+		File[] runs = root.listFiles();
+		if (runs == null) {
+			return;
+		}
+		for (File run : runs) {
+			if (!run.isDirectory() || run.getName().toLowerCase(Locale.ROOT).endsWith(".png")) {
+				continue;
+			}
+			List<File> frames = pngsIn(run);
+			if (frames.isEmpty()) {
+				continue;
+			}
+			boolean matched = needle.isEmpty()
+					|| run.getName().toLowerCase(Locale.ROOT).contains(needle);
+			if (!matched) {
+				for (File frame : frames) {
+					if (frame.getName().toLowerCase(Locale.ROOT).contains(needle)) {
+						matched = true;
+						break;
+					}
+				}
+			}
+			if (!matched) {
+				continue;
+			}
+			files.add(run);
+			folderCounts.put(run, frames.size());
+			covers.put(run, frames.get(0));
+		}
+	}
+
+	/** PNGs directly inside {@code dir}, sorted by name so the cover is stable. */
+	private static List<File> pngsIn(File dir) {
+		File[] listed = dir.listFiles();
+		if (listed == null) {
+			return List.of();
+		}
+		List<File> pngs = new ArrayList<>();
+		for (File file : listed) {
+			if (file.getName().toLowerCase(Locale.ROOT).endsWith(".png")) {
+				pngs.add(file);
+			}
+		}
+		pngs.sort(Comparator.comparing(file -> file.getName().toLowerCase(Locale.ROOT)));
+		return pngs;
+	}
+
+	/**
+	 * A run folder the main list shows. Identified by its parent being {@code timelapse},
+	 * not by {@code isDirectory()} alone: a directory named {@code something.png} in the
+	 * screenshots root is still the refused-delete stand-in the listing tests use.
+	 */
+	public static boolean isTimelapseFolder(File file) {
+		if (file == null) {
+			return false;
+		}
+		File parent = file.getParentFile();
+		return parent != null
+				&& ScreenshotNamer.TIMELAPSE_FOLDER.equals(parent.getName())
+				&& !file.getName().toLowerCase(Locale.ROOT).endsWith(".png");
+	}
+
+	/** How many PNGs the last main-list scan found in {@code folder}, or 0. */
+	public static int timelapseFrameCount(File folder) {
+		return timelapseCounts.getOrDefault(folder, 0);
+	}
+
+	/** The frame a folder row previews, or null if the last scan did not list it. */
+	public static File folderCover(File folder) {
+		return folderCovers.get(folder);
+	}
+
+	/** Every PNG in a timelapse folder, name order, read fresh for delete, export and rename. */
+	public static List<File> timelapseFrames(File folder) {
+		if (folder == null) {
+			return List.of();
+		}
+		return pngsIn(folder);
+	}
+
+	/**
+	 * Bytes a size sort and the caption use. A folder's own length is not its contents,
+	 * so a timelapse folder sums its PNGs. An ordinary file still pays one {@code length()}.
+	 */
+	public static long byteSize(File file) {
+		if (!isTimelapseFolder(file)) {
+			return file.length();
+		}
+		long total = 0L;
+		for (File frame : pngsIn(file)) {
+			total += frame.length();
+		}
+		return total;
+	}
+
+	/** The image a selection stands for: a folder's cover, otherwise the file itself. */
+	public static File previewFile(File selected) {
+		if (!isTimelapseFolder(selected)) {
+			return selected;
+		}
+		File cover = folderCover(selected);
+		if (cover != null) {
+			return cover;
+		}
+		List<File> frames = pngsIn(selected);
+		return frames.isEmpty() ? null : frames.get(0);
 	}
 
 	/** The number of sub-frames folded under {@code key}, or 0 if it is not a burst key —
@@ -140,6 +272,11 @@ public final class VoxelCamIO {
 	 */
 	public static boolean nameCollides(File screenshotsDir, String newName, File currentFile) {
 		return fileCollides(new File(screenshotsDir, newName + ".png"), currentFile);
+	}
+
+	/** {@link #nameCollides} for a timelapse folder, whose name has no {@code .png}. */
+	public static boolean folderNameCollides(File timelapseDir, String newName, File currentFile) {
+		return fileCollides(new File(timelapseDir, newName), currentFile);
 	}
 
 	/** {@link #nameCollides} for any target file, so an animation's WebP copy is checked the
@@ -284,6 +421,9 @@ public final class VoxelCamIO {
 		if (selected == null) {
 			return null;
 		}
+		if (isTimelapseFolder(selected)) {
+			return renameTimelapseFolder(screenshotsDir, newName);
+		}
 		File target = new File(screenshotsDir, newName + ".png");
 		// The names, not the Files: WinNTFileSystem compares paths with
 		// compareToIgnoreCase, so File.equals would make this guard swallow the case-only
@@ -354,6 +494,26 @@ public final class VoxelCamIO {
 			ScreenshotImageCache.release(frame);
 		}
 		ScreenshotImageCache.release(selected);
+		selected = target;
+		return target;
+	}
+
+	/**
+	 * Renames the run folder. The frames keep their own names: they are only reachable
+	 * through the folder, and renaming the folder is what the row the player selected is.
+	 */
+	private static File renameTimelapseFolder(File timelapseDir, String newName) {
+		File target = new File(timelapseDir, newName);
+		if (target.getName().equals(selected.getName())) {
+			return null;
+		}
+		if (folderNameCollides(timelapseDir, newName, selected)) {
+			return null;
+		}
+		if (!selected.renameTo(target)) {
+			VoxelCamClient.LOGGER.error("Failed to rename timelapse folder {} to {}", selected, target);
+			return null;
+		}
 		selected = target;
 		return target;
 	}
@@ -456,7 +616,8 @@ public final class VoxelCamIO {
 	 * reached the file rather than only the cache in front of it.
 	 */
 	public static boolean isSelectedFavorite() {
-		return selected != null && Favorite.isStarred(selected);
+		File image = previewFile(selected);
+		return image != null && Favorite.isStarred(image);
 	}
 
 	/**
@@ -465,13 +626,14 @@ public final class VoxelCamIO {
 	 * for a failed capture-context embed.
 	 */
 	public static void toggleSelectedFavorite() {
-		if (selected == null) {
+		File image = previewFile(selected);
+		if (image == null) {
 			return;
 		}
 		try {
-			Favorite.setStarred(selected, !Favorite.isStarred(selected));
+			Favorite.setStarred(image, !Favorite.isStarred(image));
 		} catch (IOException e) {
-			VoxelCamClient.LOGGER.error("Failed to toggle the favorite flag on {}", selected, e);
+			VoxelCamClient.LOGGER.error("Failed to toggle the favorite flag on {}", image, e);
 		}
 	}
 
@@ -506,6 +668,9 @@ public final class VoxelCamIO {
 		// Worked out before anything goes: listed can be screenShotFiles itself, which loses
 		// the deleted row below, and with it the place to look either side of.
 		File neighbour = neighbourOf(listed, selected);
+		if (isTimelapseFolder(selected)) {
+			return deleteTimelapseFolder(neighbour);
+		}
 		File dir = selected.getParentFile();
 		List<File> frames = new ArrayList<>(burstFrames(dir, selected));
 		// An exported animation's WebP copy goes with it, first, for the same reason frames do.
@@ -531,6 +696,36 @@ public final class VoxelCamIO {
 		}
 		ScreenshotImageCache.release(selected);
 		screenShotFiles.remove(selected);
+		selected = neighbour;
+		return true;
+	}
+
+	/**
+	 * Deletes every file in the run, then the folder. A file that will not go stops the
+	 * delete with the folder still there, the same way a burst frame that will not go
+	 * leaves its key.
+	 */
+	private static boolean deleteTimelapseFolder(File neighbour) {
+		File folder = selected;
+		File[] contents = folder.listFiles();
+		if (contents != null) {
+			for (File file : contents) {
+				try {
+					Files.delete(file.toPath());
+				} catch (IOException e) {
+					VoxelCamClient.LOGGER.error("Failed to delete {} with its timelapse folder", file, e);
+					return false;
+				}
+				ScreenshotImageCache.release(file);
+			}
+		}
+		try {
+			Files.delete(folder.toPath());
+		} catch (IOException e) {
+			VoxelCamClient.LOGGER.error("Failed to delete timelapse folder {}", folder, e);
+			return false;
+		}
+		screenShotFiles.remove(folder);
 		selected = neighbour;
 		return true;
 	}

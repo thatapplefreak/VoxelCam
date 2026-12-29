@@ -36,10 +36,13 @@ public class ScreenshotListWidget extends ObjectSelectionList<ScreenshotListWidg
 	private static final Pattern PNG_SUFFIX = Pattern.compile("\\.png$");
 
 	private final Consumer<File> onSelected;
+	private final Consumer<File> onOpen;
 
-	public ScreenshotListWidget(Minecraft client, int width, int height, int y, Consumer<File> onSelected) {
+	public ScreenshotListWidget(Minecraft client, int width, int height, int y, Consumer<File> onSelected,
+			Consumer<File> onOpen) {
 		super(client, width, height, y, ROW_HEIGHT);
 		this.onSelected = onSelected;
+		this.onOpen = onOpen;
 	}
 
 	public void setScreenshots(List<File> files, File selected) {
@@ -86,6 +89,11 @@ public class ScreenshotListWidget extends ObjectSelectionList<ScreenshotListWidg
 		@Override
 		public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent click, boolean doubled) {
 			ScreenshotListWidget.this.setSelected(this);
+			// A second click opens the run. The first click only selects, so a player
+			// can preview the folder without leaving the main list.
+			if (doubled && VoxelCamIO.isTimelapseFolder(file)) {
+				onOpen.accept(file);
+			}
 			return true;
 		}
 
@@ -99,7 +107,8 @@ public class ScreenshotListWidget extends ObjectSelectionList<ScreenshotListWidg
 			int thumbX = x + CONTENT_PADDING;
 			int thumbY = y + CONTENT_PADDING;
 
-			ScreenshotImageCache.Loaded thumb = ScreenshotImageCache.get(file, true);
+			File image = VoxelCamIO.isTimelapseFolder(file) ? VoxelCamIO.folderCover(file) : file;
+			ScreenshotImageCache.Loaded thumb = image == null ? null : ScreenshotImageCache.get(image, true);
 			// Dark plate behind every thumbnail so loading, failed, and letterboxed
 			// images all occupy the same footprint instead of the row jumping around.
 			context.fill(thumbX, thumbY, thumbX + THUMBNAIL_WIDTH, thumbY + thumbHeight, 0xFF1A1A1A);
@@ -126,10 +135,14 @@ public class ScreenshotListWidget extends ObjectSelectionList<ScreenshotListWidg
 			// Text on a fill plate rather than a texture: it needs to say how many, which an
 			// icon cannot, and it ships nothing new to the texture atlas. Counts the whole
 			// group (the key plus its frames), matching the length a burst announces in chat.
-			int frameCount = VoxelCamIO.burstFrameCount(file);
+			int frameCount = VoxelCamIO.isTimelapseFolder(file)
+					? VoxelCamIO.timelapseFrameCount(file)
+					: VoxelCamIO.burstFrameCount(file);
 			if (frameCount > 0) {
 				var font = Minecraft.getInstance().font;
-				String label = Integer.toString(frameCount + 1);
+				// A burst badge counts the key plus its frames. A timelapse folder's count
+				// is already every frame, because the folder itself is not a screenshot.
+				String label = Integer.toString(VoxelCamIO.isTimelapseFolder(file) ? frameCount : frameCount + 1);
 				int labelWidth = font.width(label);
 				int plateLeft = thumbX + THUMBNAIL_WIDTH - labelWidth - 3;
 				int plateTop = thumbY + thumbHeight - BADGE_SIZE + 1;

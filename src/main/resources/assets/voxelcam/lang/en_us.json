@@ -89,6 +89,7 @@
 	"voxelcam.delete.confirm": "%s will be permanently deleted.",
 	"voxelcam.delete.confirm.generic": "This screenshot will be permanently deleted.",
 	"voxelcam.delete.confirm.burst": "%s and its %s burst frames will be permanently deleted.",
+	"voxelcam.delete.confirm.timelapse": "%s and its %s timelapse screenshots will be permanently deleted.",
 	"voxelcam.delete.failed": "Could not delete %s",
 
 	"voxelcam.rename.exists": "A screenshot with that name already exists",
@@ -103,6 +104,11 @@
 	"voxelcam.capturemenu.timelapse": "Timelapse",
 	"voxelcam.capturemenu.timelapse.stop": "Stop Timelapse",
 	"voxelcam.timelapse.ticks": "%st",
+	"voxelcam.timelapse.open": "Open",
+	"voxelcam.timelapse.back": "Back",
+	"voxelcam.timelapse.details": "%s screenshots",
+	"voxelcam.tooltip.opentimelapse": "Open this timelapse",
+	"voxelcam.tooltip.back": "Back to the screenshots",
 
 	"voxelcam.bigshot.current": "Big screenshot size is %s. Hold F2 and aim to pick it.",
 	"voxelcam.bigshot.set": "Big screenshot size set to %s",

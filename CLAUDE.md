@@ -560,6 +560,13 @@ Two things are load-bearing:
 
 `captureStatusHud` in `voxelcam.json` switches it off, which leaves no capture feedback at all.
 
+**Timelapse folders** — each run writes into `screenshots/timelapse/<yyyy-MM-dd_HH.mm.ss>/`
+(ADR-0016). The main list adds one row per non-empty run and never lists the frames inside.
+Opening the row lists that folder; Back, or Escape, returns. A folder row previews its first
+frame by name. Star and share act on that frame, or on the selected frame once the folder is
+open. Rename and delete take the folder. Export animation is offered for a folder of two or
+more frames and writes beside the first frame, inside the folder.
+
 **Manager UI** — `GuiScreenShotManager` is the hub: `ScreenshotListWidget` (rows) on the left,
 preview on the right, actions along the bottom. `VoxelCamIO` owns the file list, current selection,
 rename, and delete. `ScreenshotMetadata` caches per-file dimensions/size/display names, the

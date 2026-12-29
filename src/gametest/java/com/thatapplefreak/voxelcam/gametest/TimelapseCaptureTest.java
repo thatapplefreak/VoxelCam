@@ -62,6 +62,7 @@ public class TimelapseCaptureTest implements FabricClientGameTest {
 
 	private static void assertThreeFramesLandAboutTwentyTicksApart(ClientGameTestContext context, File dir) {
 		Set<String> before = listing(dir);
+		Set<String> runsBefore = beforeRuns(dir);
 		context.runOnClient(client -> {
 			if (!Timelapse.begin(3, 20)) {
 				throw new AssertionError("timelapse should start in a world");
@@ -69,7 +70,10 @@ public class TimelapseCaptureTest implements FabricClientGameTest {
 		});
 		context.waitFor(client -> !Timelapse.isRunning(), 20 * 8);
 		context.waitTicks(40);
-		Set<String> written = newNames(dir, before);
+		if (!newNames(dir, before).isEmpty()) {
+			throw new AssertionError("timelapse frames should land in a run folder, not the screenshots root");
+		}
+		Set<String> written = newTimelapseFrames(dir, runsBefore);
 		if (written.size() != 3) {
 			throw new AssertionError("a 3-frame timelapse should write 3 screenshots, wrote "
 					+ written.size() + ": " + written);
@@ -78,6 +82,7 @@ public class TimelapseCaptureTest implements FabricClientGameTest {
 
 	private static void assertStopEndsTheRun(ClientGameTestContext context, File dir) {
 		Set<String> before = listing(dir);
+		Set<String> runsBefore = beforeRuns(dir);
 		context.runOnClient(client -> Timelapse.begin(50, 20));
 		context.waitTicks(5);
 		context.runOnClient(client -> Timelapse.cancel());
@@ -85,7 +90,10 @@ public class TimelapseCaptureTest implements FabricClientGameTest {
 		if (context.computeOnClient(client -> Timelapse.isRunning())) {
 			throw new AssertionError("stop should leave the timelapse idle");
 		}
-		Set<String> written = newNames(dir, before);
+		if (!newNames(dir, before).isEmpty()) {
+			throw new AssertionError("a cancelled run should not write into the screenshots root");
+		}
+		Set<String> written = newTimelapseFrames(dir, runsBefore);
 		if (written.size() > 2) {
 			throw new AssertionError("a cancelled run should not keep writing, wrote " + written);
 		}
@@ -139,5 +147,36 @@ public class TimelapseCaptureTest implements FabricClientGameTest {
 		after.removeAll(before);
 		after.removeIf(name -> !name.endsWith(".png"));
 		return after;
+	}
+
+	private static Set<String> beforeRuns(File screenshots) {
+		File root = new File(screenshots, "timelapse");
+		String[] names = root.list();
+		return names == null ? new HashSet<>() : new HashSet<>(Arrays.asList(names));
+	}
+
+	/** PNG names written into run folders that were not there before, as {@code run/frame}. */
+	private static Set<String> newTimelapseFrames(File screenshots, Set<String> runsBefore) {
+		Set<String> written = new HashSet<>();
+		File root = new File(screenshots, "timelapse");
+		File[] runs = root.listFiles();
+		if (runs == null) {
+			return written;
+		}
+		for (File run : runs) {
+			if (!run.isDirectory() || runsBefore.contains(run.getName())) {
+				continue;
+			}
+			String[] frames = run.list();
+			if (frames == null) {
+				continue;
+			}
+			for (String frame : frames) {
+				if (frame.endsWith(".png")) {
+					written.add(run.getName() + "/" + frame);
+				}
+			}
+		}
+		return written;
 	}
 }

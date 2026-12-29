@@ -97,6 +97,12 @@ public class RenamePopup extends Screen {
 		// Not a bare exists() probe: on a case-insensitive filesystem the candidate for a
 		// case-only rename is the file being renamed, and reporting that as a collision
 		// leaves the player unable to ever recapitalise a name.
+		if (VoxelCamIO.isTimelapseFolder(currentFile)) {
+			if (VoxelCamIO.folderNameCollides(screenshotsDir, name, currentFile)) {
+				return "voxelcam.rename.exists";
+			}
+			return null;
+		}
 		if (VoxelCamIO.nameCollides(screenshotsDir, name, currentFile)) {
 			return "voxelcam.rename.exists";
 		}

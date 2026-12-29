@@ -89,6 +89,7 @@
 	"voxelcam.delete.confirm": "%s'll be sent t' Davy Jones's locker, permanent-like.",
 	"voxelcam.delete.confirm.generic": "This map'll be sent t' Davy Jones's locker, permanent-like.",
 	"voxelcam.delete.confirm.burst": "%s an' its %s flurry maps'll be sent t' Davy Jones's locker, permanent-like.",
+	"voxelcam.delete.confirm.timelapse": "%s an' its %s time-lapse maps'll be sent t' Davy Jones's locker, permanent-like.",
 	"voxelcam.delete.failed": "Couldn't scuttle %s",
 
 	"voxelcam.rename.exists": "A map by that name already sails these waters",
@@ -103,6 +104,11 @@
 	"voxelcam.capturemenu.timelapse": "Time-lapse",
 	"voxelcam.capturemenu.timelapse.stop": "Belay Time-lapse",
 	"voxelcam.timelapse.ticks": "%st",
+	"voxelcam.timelapse.open": "Open 'er up",
+	"voxelcam.timelapse.back": "Back t' th' chest",
+	"voxelcam.timelapse.details": "%s maps",
+	"voxelcam.tooltip.opentimelapse": "Open this time-lapse",
+	"voxelcam.tooltip.back": "Back t' th' maps",
 
 	"voxelcam.bigshot.current": "Yer big map size be %s. Hold F2 an' aim t' pick it.",
 	"voxelcam.bigshot.set": "Big map size set t' %s",

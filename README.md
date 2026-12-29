@@ -35,7 +35,10 @@ Features
   (defaults: every 20 ticks, 30 screenshots). The top-left status line shows
   how far it has got. Hold `F2` and pick **Stop Timelapse**, or type
   `/voxelcam timelapse stop`. Opening a menu skips that interval and the run
-  keeps going. Leaving the world stops it.
+  keeps going. Leaving the world stops it. Each run is saved in its own folder
+  under `screenshots/timelapse/`, named by the time it started, and the manager
+  shows that folder as one row. Open it to browse the frames, and Back returns
+  to the main list.
 * Let VoxelCam catch the moments you would have missed: it takes a screenshot
   by itself when you earn an advancement, when a boss is defeated, when you
   die, and the first time you arrive in a dimension. All four are on by
@@ -128,7 +131,9 @@ the Save-As dialog, which is SDL's now and opens without a custom caption.
 2.6.0 moves from 26.3 to 26.4.1. A timelapse takes a plain screenshot every
 N ticks, for a build or a farm you want to watch over a session. Start it
 from the capture menu or `/voxelcam timelapse`. The status line shows the
-run; hold `F2` to stop it. Underneath, 26.4
+run; hold `F2` to stop it. Each run is kept in its own folder under
+`screenshots/timelapse/`, and the manager lists that folder rather than every
+frame. Underneath, 26.4
 changed how screens draw and how textures are uploaded, so the manager, the
 buttons and the command all follow that.
 

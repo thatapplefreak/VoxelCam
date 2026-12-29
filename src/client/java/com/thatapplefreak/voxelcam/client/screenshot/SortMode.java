@@ -26,8 +26,8 @@ public enum SortMode {
 	DATE_OLDEST("date.asc", File::lastModified, false),
 	NAME_A_TO_Z("name.asc", SortMode::lowerName, false),
 	NAME_Z_TO_A("name.desc", SortMode::lowerName, true),
-	SIZE_LARGEST("size.desc", File::length, true),
-	SIZE_SMALLEST("size.asc", File::length, false),
+	SIZE_LARGEST("size.desc", VoxelCamIO::byteSize, true),
+	SIZE_SMALLEST("size.asc", VoxelCamIO::byteSize, false),
 	DIMENSIONS_LARGEST("dimensions.desc", SortMode::pixelCount, true),
 	DIMENSIONS_SMALLEST("dimensions.asc", SortMode::pixelCount, false);
 
@@ -102,9 +102,14 @@ public enum SortMode {
 		return file.getName().toLowerCase(Locale.ROOT);
 	}
 
-	/** A file whose dimensions can't be read sorts as if it were 0×0. */
+	/** A file whose dimensions can't be read sorts as if it were 0×0. A timelapse folder
+	 * sorts by the frame its row shows. */
 	private static Long pixelCount(File file) {
-		PngDimensions.Dimensions dimensions = PngDimensions.read(file);
+		File image = VoxelCamIO.isTimelapseFolder(file) ? VoxelCamIO.folderCover(file) : file;
+		if (image == null) {
+			return 0L;
+		}
+		PngDimensions.Dimensions dimensions = PngDimensions.read(image);
 		return dimensions == null ? 0 : (long) dimensions.width() * dimensions.height();
 	}
 }

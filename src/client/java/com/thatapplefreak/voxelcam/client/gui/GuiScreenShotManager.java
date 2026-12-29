@@ -78,12 +78,17 @@ public class GuiScreenShotManager extends Screen {
 	private Button exportAnimationButton;
 	private Button filmstripScrollLeftButton;
 	private Button filmstripScrollRightButton;
+	private Button folderButton;
+	private Button openTimelapseButton;
+	private Button backButton;
 
 	private String searchText = "";
 	/** The search field's cursor across a rebuild that happened while it had focus; -1 if none. */
 	private int searchCursorToRestore = -1;
 	private boolean favoritesOnly = false;
 	private File selected;
+	/** The timelapse folder the list is showing, or null on the main list. */
+	private File openFolder;
 	/** Which frame of the selected burst the preview is showing — null means the key itself.
 	 * Meaningless (and always null) unless {@code selected} is currently a burst key. */
 	private File previewFrame;
@@ -136,7 +141,12 @@ public class GuiScreenShotManager extends Screen {
 		// picks up whatever was on disk the very first time this screen ever opens.
 		favoritesOnly = VoxelCamConfig.current().favoritesOnly;
 
-		VoxelCamIO.updateScreenShotFilesList(screenshotsDir, searchText);
+		if (openFolder != null && VoxelCamIO.timelapseFrames(openFolder).isEmpty()) {
+			// The last frame was deleted from inside the folder. An empty run is not a row.
+			openFolder.delete();
+			openFolder = null;
+		}
+		VoxelCamIO.updateScreenShotFilesList(listingDir(), searchText);
 		List<File> files = filteredFiles();
 		// Not just "keep it if it is still listed": init() runs again on the way back from
 		// every popup, and after a rename this field still names the file that was renamed
@@ -175,7 +185,8 @@ public class GuiScreenShotManager extends Screen {
 				.bounds(MARGIN + searchWidth + GAP + FILTER_BUTTON_SIZE + GAP, 26, SORT_BUTTON_WIDTH, 18).build());
 		sortButton.setTooltip(Tooltip.create(Component.translatable("voxelcam.tooltip.sort")));
 
-		list = new ScreenshotListWidget(minecraft, listWidth, listBottom - CONTENT_TOP, CONTENT_TOP, this::onSelected);
+		list = new ScreenshotListWidget(minecraft, listWidth, listBottom - CONTENT_TOP, CONTENT_TOP,
+				this::onSelected, this::openTimelapseFolder);
 		list.setX(MARGIN);
 		addRenderableWidget(list);
 
@@ -200,7 +211,7 @@ public class GuiScreenShotManager extends Screen {
 		// thread. Still VoxelCamIO's selection rather than this screen's field, so the two
 		// paths cannot drift apart.
 		favoriteButton = addRenderableWidget(new StarToggleButton(previewX, actionsY,
-				BUTTON_HEIGHT, () -> ScreenshotMetadata.isStarred(VoxelCamIO.getSelectedPhoto()),
+				BUTTON_HEIGHT, () -> ScreenshotMetadata.isStarred(VoxelCamIO.previewFile(VoxelCamIO.getSelectedPhoto())),
 				b -> toggleFavoriteSelected(),
 				Component.translatable("voxelcam.tooltip.favorite")));
 
@@ -254,9 +265,15 @@ public class GuiScreenShotManager extends Screen {
 				filmstripButtonY, FILMSTRIP_SCROLL_BUTTON_WIDTH));
 
 		int leftWidth = Math.round((listWidth - GAP) / 2F);
-		addRenderableWidget(button("voxelcam.openscreenshotsfolder.short", "voxelcam.tooltip.openfolder",
+		// Same slot, three jobs: the native screenshots folder, opening the selected run,
+		// and leaving a run. Visibility is set in updateButtonStates.
+		folderButton = addRenderableWidget(button("voxelcam.openscreenshotsfolder.short", "voxelcam.tooltip.openfolder",
 				b -> Util.ioPool().execute(() -> NativeShare.openFolder(screenshotsDir)),
 				MARGIN, actionsY, leftWidth));
+		openTimelapseButton = addRenderableWidget(button("voxelcam.timelapse.open", "voxelcam.tooltip.opentimelapse",
+				b -> openTimelapseFolder(selected), MARGIN, actionsY, leftWidth));
+		backButton = addRenderableWidget(button("voxelcam.timelapse.back", "voxelcam.tooltip.back",
+				b -> leaveTimelapseFolder(), MARGIN, actionsY, leftWidth));
 		addRenderableWidget(button("voxelcam.done", null, b -> onClose(),
 				MARGIN + leftWidth + GAP, actionsY, listWidth - leftWidth - GAP));
 
@@ -308,7 +325,7 @@ public class GuiScreenShotManager extends Screen {
 	}
 
 	private void refreshFiles() {
-		VoxelCamIO.updateScreenShotFilesList(screenshotsDir, searchText);
+		VoxelCamIO.updateScreenShotFilesList(listingDir(), searchText);
 		List<File> files = filteredFiles();
 		// Same resolution as init(), so a filter that empties the list and is then cleared
 		// comes back to the file it was on rather than to the head of the list.
@@ -350,6 +367,10 @@ public class GuiScreenShotManager extends Screen {
 		// button's tint and the favorites-only filter all read the cached flag now, so
 		// nothing would repaint without dropping the entry the toggle just invalidated.
 		ScreenshotMetadata.forget(selected);
+		File starred = VoxelCamIO.previewFile(selected);
+		if (starred != null && !starred.equals(selected)) {
+			ScreenshotMetadata.forget(starred);
+		}
 		// Only the favorites-only view can change list membership on a toggle; a plain
 		// star/unstar leaves order and membership alone; the row and the button both pick
 		// up the new icon on their own next frame, from the re-read that forget() forces.
@@ -398,21 +419,31 @@ public class GuiScreenShotManager extends Screen {
 		boolean hasSelection = selected != null;
 		renameButton.active = hasSelection;
 		deleteButton.active = hasSelection;
-		shareButton.active = hasSelection;
-		favoriteButton.active = hasSelection;
+		shareButton.active = hasSelection && VoxelCamIO.previewFile(selected) != null;
+		favoriteButton.active = hasSelection && VoxelCamIO.previewFile(selected) != null;
+
+		boolean browsing = openFolder != null;
+		boolean folderSelected = hasSelection && VoxelCamIO.isTimelapseFolder(selected);
+		folderButton.setVisible(!browsing && !folderSelected);
+		openTimelapseButton.setVisible(!browsing && folderSelected);
+		backButton.setVisible(browsing);
 
 		boolean hasFilmstrip = hasSelection && VoxelCamIO.burstFrameCount(selected) > 0;
+		boolean folderExport = folderSelected && VoxelCamIO.timelapseFrameCount(selected) >= 2;
 		setAsKeyButton.setVisible(hasFilmstrip);
 		// Active only once a non-key frame is actually highlighted: promoting the key to itself
 		// is a no-op VoxelCamIO.setAsKey already refuses, so the button starts disabled instead
 		// of accepting a click that does nothing. And not during an export, for the reason
 		// setSelectedFrameAsKey() gives.
 		setAsKeyButton.active = hasFilmstrip && previewFrame != null && !exporting;
-		exportAnimationButton.setVisible(hasFilmstrip);
-		exportAnimationButton.active = hasFilmstrip && !exporting;
+		exportAnimationButton.setVisible(hasFilmstrip || folderExport);
+		exportAnimationButton.active = (hasFilmstrip || folderExport) && !exporting;
 		if (hasFilmstrip) {
 			exportAnimationButton.setTooltip(Tooltip.create(Component.translatable(
 					"voxelcam.tooltip.exportanimation", VoxelCamIO.burstFrameCount(selected) + 1)));
+		} else if (folderExport) {
+			exportAnimationButton.setTooltip(Tooltip.create(Component.translatable(
+					"voxelcam.tooltip.exportanimation", VoxelCamIO.timelapseFrameCount(selected))));
 		}
 
 		// The key plus its frames — burstFrameCount is already the free, cached count from the
@@ -442,14 +473,41 @@ public class GuiScreenShotManager extends Screen {
 
 	private void renameSelected() {
 		if (selected != null) {
-			minecraft.setScreenAndShow(new RenamePopup(this, screenshotsDir, selected));
+			// The parent, not the screenshots root: a frame inside a timelapse folder, and
+			// the folder itself, are renamed beside their siblings.
+			minecraft.setScreenAndShow(new RenamePopup(this, selected.getParentFile(), selected));
 		}
 	}
 
 	private void shareSelected() {
-		if (selected != null) {
-			minecraft.setScreenAndShow(new SharePopup(this, selected));
+		File image = VoxelCamIO.previewFile(selected);
+		if (image != null) {
+			minecraft.setScreenAndShow(new SharePopup(this, image));
 		}
+	}
+
+	private File listingDir() {
+		return openFolder != null ? openFolder : screenshotsDir;
+	}
+
+	private void openTimelapseFolder(File folder) {
+		if (!VoxelCamIO.isTimelapseFolder(folder)) {
+			return;
+		}
+		openFolder = folder;
+		searchText = "";
+		VoxelCamIO.forgetSelection();
+		rebuildWidgets();
+	}
+
+	private void leaveTimelapseFolder() {
+		File was = openFolder;
+		openFolder = null;
+		searchText = "";
+		if (was != null) {
+			VoxelCamIO.selectPhoto(was);
+		}
+		rebuildWidgets();
 	}
 
 	/**
@@ -492,11 +550,26 @@ public class GuiScreenShotManager extends Screen {
 	 * a render-thread job. See {@link AnimatedPng}.
 	 */
 	private void exportSelectedAnimation() {
-		if (selected == null || exporting || VoxelCamIO.burstFrameCount(selected) == 0) {
+		if (selected == null || exporting) {
 			return;
 		}
-		File key = selected;
-		List<File> frames = VoxelCamIO.burstFrames(screenshotsDir, key);
+		File key;
+		List<File> frames;
+		if (VoxelCamIO.isTimelapseFolder(selected)) {
+			List<File> run = VoxelCamIO.timelapseFrames(selected);
+			if (run.size() < 2) {
+				return;
+			}
+			// Name order is capture order for the timestamp names a run writes. The export
+			// lands beside the first frame, inside the folder.
+			key = run.get(0);
+			frames = run.subList(1, run.size());
+		} else if (VoxelCamIO.burstFrameCount(selected) > 0) {
+			key = selected;
+			frames = VoxelCamIO.burstFrames(key.getParentFile(), key);
+		} else {
+			return;
+		}
 		exporting = true;
 		exportFramesDone = 0;
 		exportFramesTotal = frames.size() + 1;
@@ -549,6 +622,11 @@ public class GuiScreenShotManager extends Screen {
 		}
 		selected = written;
 		VoxelCamIO.selectPhoto(written);
+		File parent = written.getParentFile();
+		if (VoxelCamIO.isTimelapseFolder(parent)) {
+			// The animation is inside the run, and the main list does not show it.
+			openFolder = parent;
+		}
 		// The new file has to be listed before it can be selected; init() keeps VoxelCamIO's
 		// selection when the rebuilt list contains it.
 		rebuildWidgets();
@@ -573,7 +651,7 @@ public class GuiScreenShotManager extends Screen {
 		// Kept between frames. Working it out lists the whole screenshots folder, and the
 		// strip is drawn on every extracted frame for as long as a burst stays selected.
 		if (filmstripCells == null || !selected.equals(filmstripCellsKeyFrame)) {
-			List<File> frames = VoxelCamIO.burstFrames(screenshotsDir, selected);
+			List<File> frames = VoxelCamIO.burstFrames(selected.getParentFile(), selected);
 			List<File> cells = new ArrayList<>(frames.size() + 1);
 			cells.add(selected);
 			cells.addAll(frames);
@@ -704,7 +782,22 @@ public class GuiScreenShotManager extends Screen {
 	}
 
 	@Override
+	public boolean shouldCloseOnEsc() {
+		return openFolder == null;
+	}
+
+	@Override
 	public boolean keyPressed(KeyEvent input) {
+		if (input.input() == InputConstants.KEY_ESCAPE && openFolder != null) {
+			leaveTimelapseFolder();
+			return true;
+		}
+		if (shortcutsApply() && (input.input() == InputConstants.KEY_RETURN
+				|| input.input() == InputConstants.KEY_NUMPADENTER)
+				&& VoxelCamIO.isTimelapseFolder(selected)) {
+			openTimelapseFolder(selected);
+			return true;
+		}
 		if (shortcutsApply()) {
 			switch (input.input()) {
 				case InputConstants.KEY_DELETE, InputConstants.KEY_BACKSPACE -> {
@@ -753,7 +846,10 @@ public class GuiScreenShotManager extends Screen {
 		// already does, and its blur pass throws "Can only blur once per frame" if repeated.
 		super.extractRenderState(context);
 
-		context.centeredText(font, title, width / 2, 14, 0xFFFFFFFF);
+		Component heading = openFolder == null
+				? title
+				: Component.literal(ScreenshotMetadata.displayName(openFolder));
+		context.centeredText(font, heading, width / 2, 14, 0xFFFFFFFF);
 
 		// Right-aligned to clear the gear button's own corner rather than width - MARGIN, which
 		// the gear button also anchors to — the two used to overlap directly.
@@ -783,10 +879,15 @@ public class GuiScreenShotManager extends Screen {
 		// A burst key reserves a band at the bottom of the preview for its filmstrip; a plain
 		// screenshot's preview uses the whole area, exactly as before this feature existed.
 		boolean hasFilmstrip = VoxelCamIO.burstFrameCount(selected) > 0;
-		int imageHeight = previewHeight - (hasFilmstrip ? FILMSTRIP_HEIGHT : 0);
+		boolean folderExport = VoxelCamIO.isTimelapseFolder(selected)
+				&& VoxelCamIO.timelapseFrameCount(selected) >= 2;
+		int imageHeight = previewHeight - (hasFilmstrip || folderExport ? FILMSTRIP_HEIGHT : 0);
 		// null means "the key" — the ordinary case, and the only one possible when there is no
-		// filmstrip to have highlighted anything else in.
-		File shown = previewFrame != null ? previewFrame : selected;
+		// filmstrip to have highlighted anything else in. A folder shows its cover frame.
+		File shown = previewFrame != null ? previewFrame : VoxelCamIO.previewFile(selected);
+		if (shown == null) {
+			return;
+		}
 
 		// An exported animation plays here; until its frames are decoded, and for everything
 		// else, the still below is drawn — for an animation that is its first frame, so the
@@ -855,13 +956,17 @@ public class GuiScreenShotManager extends Screen {
 	 */
 	public String detailsLine(File selected) {
 		int animationFrames = ScreenshotMetadata.animationFrames(selected);
+		int timelapseFrames = VoxelCamIO.timelapseFrameCount(selected);
 		ScreenshotMetadata.Dimensions size = ScreenshotMetadata.dimensions(selected);
 		CaptureContext captureContext = ScreenshotMetadata.captureContext(selected);
 		MomentTag moment = ScreenshotMetadata.moment(selected);
+		String leading = animationFrames > 0
+				? Component.translatable("voxelcam.animation.details", animationFrames).getString()
+				: timelapseFrames > 0
+						? Component.translatable("voxelcam.timelapse.details", timelapseFrames).getString()
+						: null;
 		return CaptionFit.fit(CaptionFit.details(
-						animationFrames > 0
-								? Component.translatable("voxelcam.animation.details", animationFrames).getString()
-								: null,
+						leading,
 						moment == null ? null : moment.describe().getString(),
 						captureContext == null ? null : captureContext.describeLocation(),
 						size == null ? null : size.width() + "×" + size.height(),

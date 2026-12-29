@@ -24,3 +24,6 @@ way any other busy save does.
 The run is session-only. Nothing about a run in progress is written to `voxelcam.json`.
 Leaving the world clears it. The interval and count the capture menu starts with are
 preferences, saved like burst length, and are not the run.
+
+Where the frames are written is ADR-0016: one folder per run, so the manager's main list
+is not filled with them.

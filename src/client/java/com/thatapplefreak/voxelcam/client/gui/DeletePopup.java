@@ -17,9 +17,12 @@ public final class DeletePopup {
 		// key also names its frame count, since Delete removes the whole group — silently
 		// deleting several files under a confirmation that only named one would be a surprise.
 		int frameCount = target == null ? 0 : VoxelCamIO.burstFrameCount(target);
+		int timelapseFrames = target == null ? 0 : VoxelCamIO.timelapseFrameCount(target);
 		Component message;
 		if (target == null) {
 			message = Component.translatable("voxelcam.delete.confirm.generic");
+		} else if (timelapseFrames > 0) {
+			message = Component.translatable("voxelcam.delete.confirm.timelapse", target.getName(), timelapseFrames);
 		} else if (frameCount > 0) {
 			message = Component.translatable("voxelcam.delete.confirm.burst", target.getName(), frameCount);
 		} else {

@@ -1,6 +1,7 @@
 package com.thatapplefreak.voxelcam.client.screenshot;
 
 import com.thatapplefreak.voxelcam.client.VoxelCamClient;
+import java.io.File;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -58,6 +59,9 @@ public final class Timelapse {
 	private static int ticksUntilNext;
 	private static boolean pending;
 	private static boolean capturesThisFrame;
+	/** The folder this run writes into, created on the first frame that is actually taken.
+	 * A run that never captures leaves no folder behind. */
+	private static File runDirectory;
 
 	private Timelapse() {
 	}
@@ -105,6 +109,15 @@ public final class Timelapse {
 	 *
 	 * @return false if a run is already going, or the arguments are out of range
 	 */
+	/** The folder the current run writes into, or null before its first frame. */
+	public static File runDirectory() {
+		return runDirectory;
+	}
+
+	static void setRunDirectory(File directory) {
+		runDirectory = directory;
+	}
+
 	public static boolean begin(int count, int interval) {
 		if (running) {
 			return false;
@@ -129,6 +142,9 @@ public final class Timelapse {
 		pending = false;
 		capturesThisFrame = false;
 		ticksUntilNext = 0;
+		// A save already issued still holds the folder it was given. Clearing the
+		// reference only stops the next run from writing into this one's folder.
+		runDirectory = null;
 	}
 
 	/** From {@code ClientPlayConnectionEvents.DISCONNECT}: a timer that survived the world

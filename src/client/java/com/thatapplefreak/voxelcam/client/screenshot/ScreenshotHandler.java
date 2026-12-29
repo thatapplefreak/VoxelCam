@@ -185,8 +185,14 @@ public final class ScreenshotHandler {
 		if (BigScreenshot.isBusy() || Burst.isBusy() || !beginSave(1)) {
 			return false;
 		}
+		File runDir = timelapseRunDirectory();
+		if (runDir == null) {
+			endSave();
+			return false;
+		}
 		try {
-			Screenshot.takeScreenshot(framebuffer, ScreenshotHandler::saveTimelapseImage);
+			// Closed over: cancel() clears Timelapse's folder, and this write can finish after that.
+			Screenshot.takeScreenshot(framebuffer, image -> saveTimelapseImage(image, runDir));
 		} catch (Throwable t) {
 			endSave();
 			VoxelCamClient.LOGGER.error("Failed to read back a timelapse frame", t);
@@ -195,12 +201,28 @@ public final class ScreenshotHandler {
 		return true;
 	}
 
-	private static void saveTimelapseImage(NativeImage image) {
-		File screenshotsDir = new File(Minecraft.getInstance().gameDirectory, Screenshot.SCREENSHOT_DIR);
-		if (!screenshotsDir.exists()) {
-			screenshotsDir.mkdirs();
+	/** The current run's folder, created on the render thread before the first readback. */
+	private static File timelapseRunDirectory() {
+		File existing = Timelapse.runDirectory();
+		if (existing != null) {
+			return existing;
 		}
-		File target = ScreenshotNamer.getScreenshotName(screenshotsDir);
+		File screenshotsDir = new File(Minecraft.getInstance().gameDirectory, Screenshot.SCREENSHOT_DIR);
+		if (!screenshotsDir.exists() && !screenshotsDir.mkdirs()) {
+			VoxelCamClient.LOGGER.error("Failed to create the screenshots folder for a timelapse");
+			return null;
+		}
+		File created = ScreenshotNamer.createTimelapseRun(screenshotsDir);
+		if (created == null) {
+			VoxelCamClient.LOGGER.error("Failed to create a timelapse folder");
+			return null;
+		}
+		Timelapse.setRunDirectory(created);
+		return created;
+	}
+
+	private static void saveTimelapseImage(NativeImage image, File runDir) {
+		File target = ScreenshotNamer.getScreenshotName(runDir);
 		saveCapturedImage(image, target, null, null, true);
 	}
 
