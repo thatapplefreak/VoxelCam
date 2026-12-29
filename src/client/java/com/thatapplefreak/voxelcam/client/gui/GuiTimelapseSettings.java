@@ -21,7 +21,10 @@ public class GuiTimelapseSettings extends Screen {
 
 	private static final int ROW_WIDTH = 200;
 	private static final int ROW_HEIGHT = 20;
-	private static final int STEP_BUTTON_SIZE = 20;
+	/** Wider than the burst steppers: these labels are "-5" and "+1", and a game test finds a
+	 * button by its translated label. Two rows both labelled "+" would make the count click
+	 * land on the interval button. */
+	private static final int STEP_BUTTON_SIZE = 28;
 	private static final int ROW_GAP = 28;
 	/** One quarter-second. Fine enough to land on the ring's options, coarse enough that the
 	 * hour-long maximum is not thousands of clicks away from the default. */

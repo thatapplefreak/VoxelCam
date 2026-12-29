@@ -129,12 +129,20 @@ public class SettingsScreenTest implements FabricClientGameTest {
 		context.waitForScreen(GuiTimelapseSettings.class);
 
 		int before = context.computeOnClient(client -> Timelapse.getCount());
+		int intervalBefore = context.computeOnClient(client -> Timelapse.getIntervalTicks());
+		// The label has to be unique on this screen: clickScreenButton matches the translated
+		// text, and a second "+" would press the interval stepper instead.
 		context.clickScreenButton("voxelcam.settings.timelapsecountplus");
 		context.waitTicks(20);
 		int after = context.computeOnClient(client -> Timelapse.getCount());
 		if (after != before + 1) {
 			throw new AssertionError("timelapse count should have gone from " + before
 					+ " to " + (before + 1) + ", was " + after);
+		}
+		int intervalAfter = context.computeOnClient(client -> Timelapse.getIntervalTicks());
+		if (intervalAfter != intervalBefore) {
+			throw new AssertionError("the count stepper should not have changed the interval, was "
+					+ intervalAfter);
 		}
 		int written = context.computeOnClient(client -> {
 			File configFile = FabricLoader.getInstance().getConfigDir().resolve("voxelcam.json").toFile();
