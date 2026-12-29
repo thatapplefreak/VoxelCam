@@ -164,7 +164,13 @@ public final class CaptureStatus {
 	}
 
 	static String busyKey(boolean burstRecording) {
-		return burstRecording ? "voxelcam.recordingpleasewait" : "voxelcam.savingpleasewait";
+		if (burstRecording) {
+			return "voxelcam.recordingpleasewait";
+		}
+		if (Timelapse.isRunning()) {
+			return "voxelcam.timelapsepleasewait";
+		}
+		return "voxelcam.savingpleasewait";
 	}
 
 	/**

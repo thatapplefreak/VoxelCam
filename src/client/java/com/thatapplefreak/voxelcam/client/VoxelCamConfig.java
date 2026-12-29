@@ -9,6 +9,7 @@ import com.thatapplefreak.voxelcam.client.screenshot.BigScreenshot;
 import com.thatapplefreak.voxelcam.client.screenshot.BigScreenshotSize;
 import com.thatapplefreak.voxelcam.client.screenshot.Burst;
 import com.thatapplefreak.voxelcam.client.screenshot.SortMode;
+import com.thatapplefreak.voxelcam.client.screenshot.Timelapse;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.util.Util;
 
@@ -65,6 +66,9 @@ public final class VoxelCamConfig {
 	/** Whether {@code CaptureStatusHud} draws at all. On by default: with chat gone it is the only
 	 * capture feedback there is. */
 	public boolean captureStatusHud = true;
+	/** Ticks between timelapse frames the capture menu starts with. The run itself is not saved. */
+	public int timelapseIntervalTicks = Timelapse.DEFAULT_INTERVAL_TICKS;
+	public int timelapseCount = Timelapse.DEFAULT_COUNT;
 
 	public static VoxelCamConfig current() {
 		return current;
@@ -97,6 +101,10 @@ public final class VoxelCamConfig {
 			BigScreenshot.setSize(size);
 		}
 		SortMode.setCurrent(parseSortMode(config.sortMode));
+		// Clamped on the way in: a hand-edited 0 would otherwise sit until the next menu start
+		// and then be refused by begin(), which looks like the wedge did nothing.
+		Timelapse.setIntervalTicks(config.timelapseIntervalTicks);
+		Timelapse.setCount(config.timelapseCount);
 	}
 
 	/**
@@ -178,6 +186,8 @@ public final class VoxelCamConfig {
 		VoxelCamConfig snapshot = new VoxelCamConfig();
 		snapshot.burstSeconds = Burst.getSeconds();
 		snapshot.bigScreenshotSize = BigScreenshot.getSize().token();
+		snapshot.timelapseIntervalTicks = Timelapse.getIntervalTicks();
+		snapshot.timelapseCount = Timelapse.getCount();
 		snapshot.sortMode = SortMode.current().name();
 		snapshot.favoritesOnly = current.favoritesOnly;
 		snapshot.autoCaptureAdvancement = current.autoCaptureAdvancement;

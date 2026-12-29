@@ -1,5 +1,7 @@
 package com.thatapplefreak.voxelcam.gametest;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.thatapplefreak.voxelcam.client.screenshot.CaptureMenu;
 import com.thatapplefreak.voxelcam.client.screenshot.Timelapse;
 import java.io.File;
 import java.util.Arrays;
@@ -33,6 +35,7 @@ public class TimelapseCaptureTest implements FabricClientGameTest {
 			assertTheCommandRegistersAndParses(context);
 			assertThreeFramesLandAboutTwentyTicksApart(context, dir);
 			assertStopEndsTheRun(context, dir);
+			assertTheCaptureMenuStartsAndStopsATimelapse(context);
 		}
 
 		context.waitForScreen(TitleScreen.class);
@@ -86,6 +89,44 @@ public class TimelapseCaptureTest implements FabricClientGameTest {
 		if (written.size() > 2) {
 			throw new AssertionError("a cancelled run should not keep writing, wrote " + written);
 		}
+	}
+
+	/**
+	 * The menu is the path a player who never types the command uses. Aiming left selects the
+	 * timelapse wedge; while a run is going the same wedge stops it.
+	 */
+	private static void assertTheCaptureMenuStartsAndStopsATimelapse(ClientGameTestContext context) {
+		context.runOnClient(client -> {
+			Timelapse.setCount(8);
+			Timelapse.setIntervalTicks(40);
+		});
+		context.getInput().holdKey(InputConstants.KEY_F2);
+		try {
+			context.waitFor(client -> CaptureMenu.isOpen(), 200);
+			context.getInput().moveCursor(-130, 0);
+			context.waitFor(client -> CaptureMenu.aimedMode() == CaptureMenu.Mode.TIMELAPSE, 100);
+		} finally {
+			context.getInput().releaseKey(InputConstants.KEY_F2);
+		}
+		context.waitFor(client -> Timelapse.isRunning(), 200);
+		Timelapse.Progress started = context.computeOnClient(client -> Timelapse.progress());
+		if (started.total() != 8) {
+			throw new AssertionError("the menu should start the saved count, started " + started.total());
+		}
+
+		context.getInput().holdKey(InputConstants.KEY_F2);
+		try {
+			context.waitFor(client -> CaptureMenu.isOpen(), 200);
+			context.getInput().moveCursor(-130, 0);
+			context.waitFor(client -> CaptureMenu.aimedMode() == CaptureMenu.Mode.TIMELAPSE, 100);
+		} finally {
+			context.getInput().releaseKey(InputConstants.KEY_F2);
+		}
+		context.waitFor(client -> !Timelapse.isRunning(), 200);
+		context.runOnClient(client -> {
+			Timelapse.setCount(Timelapse.DEFAULT_COUNT);
+			Timelapse.setIntervalTicks(Timelapse.DEFAULT_INTERVAL_TICKS);
+		});
 	}
 
 	private static Set<String> listing(File dir) {

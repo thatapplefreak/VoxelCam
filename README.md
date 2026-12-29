@@ -13,10 +13,11 @@ Features
   the pause menu. Sort by date, name, file size or dimensions, star the ones
   worth keeping, and filter down to just those.
 * Rename and delete screenshots without leaving the game.
-* Hold `F2` for a capture menu: aim at **Screenshot**, **Big Screenshot** or
-  **Burst** and let go. Tapping `F2` still takes an ordinary screenshot, so
-  nothing changes if you never hold it. The menu's outer ring sets the burst
-  length and the oversized size without leaving the dial.
+* Hold `F2` for a capture menu: aim at **Screenshot**, **Big Screenshot**,
+  **Burst** or **Timelapse** and let go. Tapping `F2` still takes an ordinary
+  screenshot, so nothing changes if you never hold it. The menu's outer ring
+  sets the burst length, the oversized size and the timelapse interval without
+  leaving the dial. While a timelapse is running, that wedge stops it.
 * Take screenshots far larger than your window — up to whatever your GPU
   allows — from the capture menu's **Big Screenshot** wedge. Set the size from
   the menu's outer ring, the settings screen, or `/bigscreenshot` (or `/bs`),
@@ -28,10 +29,13 @@ Features
   looping animation, at full quality and at the speed it was captured, that plays
   right in the manager. Sharing it hands out an animated WebP copy, which plays
   on Discord, and offers a smaller copy when it is over Discord's 10 MB limit.
-* Start a **timelapse** with `/voxelcam timelapse <interval> <count>`: a plain
-  screenshot every N ticks, up to 500 frames. The top-left status line shows
-  how far it has got and how to stop it (`/voxelcam timelapse stop`). Opening a
-  menu skips that interval and the run keeps going. Leaving the world stops it.
+* Start a **timelapse** from the capture menu, or with
+  `/voxelcam timelapse <interval> <count>`: a plain screenshot every N ticks,
+  up to 500 frames. The menu uses the interval and count from settings
+  (defaults: every 20 ticks, 30 screenshots). The top-left status line shows
+  how far it has got. Hold `F2` and pick **Stop Timelapse**, or type
+  `/voxelcam timelapse stop`. Opening a menu skips that interval and the run
+  keeps going. Leaving the world stops it.
 * Let VoxelCam catch the moments you would have missed: it takes a screenshot
   by itself when you earn an advancement, when a boss is defeated, when you
   die, and the first time you arrive in a dimension. All four are on by
@@ -79,7 +83,7 @@ it, and you can use it on any server, modded or vanilla.
 
 Press `H` in-game to open the screenshot manager, or use the camera button on
 the title screen or the pause menu. Tapping `F2` takes a screenshot as usual;
-hold it to pick a big screenshot or a burst from the capture menu, and press
+hold it to pick a big screenshot, a burst or a timelapse from the capture menu, and press
 `Escape` while it is open to back out without taking anything. Both keys can
 be rebound under Controls, in a VoxelCam category.
 
@@ -121,9 +125,10 @@ abstraction into a new package and swapped GLFW for SDL, so the rest of the
 work was following that: the key handling, the pointer in the capture menu, and
 the Save-As dialog, which is SDL's now and opens without a custom caption.
 
-2.6.0 moves from 26.3 to 26.4.1. `/voxelcam timelapse` takes a plain
-screenshot every N ticks, for a build or a farm you want to watch over a
-session. The status line shows the run and how to stop it. Underneath, 26.4
+2.6.0 moves from 26.3 to 26.4.1. A timelapse takes a plain screenshot every
+N ticks, for a build or a farm you want to watch over a session. Start it
+from the capture menu or `/voxelcam timelapse`. The status line shows the
+run; hold `F2` to stop it. Underneath, 26.4
 changed how screens draw and how textures are uploaded, so the manager, the
 buttons and the command all follow that.
 

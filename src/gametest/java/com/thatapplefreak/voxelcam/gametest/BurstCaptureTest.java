@@ -67,7 +67,7 @@ public class BurstCaptureTest implements FabricClientGameTest {
 		context.getInput().holdKey(InputConstants.KEY_F2);
 		try {
 			context.waitFor(client -> CaptureMenu.isOpen(), 200);
-			context.getInput().moveCursor(-130, 75);
+			context.getInput().moveCursor(0, 130);
 			context.waitFor(client -> CaptureMenu.aimedMode() == CaptureMenu.Mode.BURST, 100);
 		} finally {
 			context.getInput().releaseKey(InputConstants.KEY_F2);
@@ -366,7 +366,7 @@ public class BurstCaptureTest implements FabricClientGameTest {
 		context.getInput().holdKey(InputConstants.KEY_F2);
 		try {
 			context.waitFor(client -> CaptureMenu.isOpen(), 200);
-			context.getInput().moveCursor(-130, 75);
+			context.getInput().moveCursor(0, 130);
 			context.waitFor(client -> CaptureMenu.aimedMode() == CaptureMenu.Mode.BURST, 100);
 		} finally {
 			context.getInput().releaseKey(InputConstants.KEY_F2);

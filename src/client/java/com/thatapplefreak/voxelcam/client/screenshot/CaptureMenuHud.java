@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -78,10 +79,24 @@ public final class CaptureMenuHud {
 
 		extractDial(graphics, centerX, centerY, modes.length, aimed);
 
-		double wedge = Math.PI * 2 / modes.length;
+		List<int[]> obstacles = new ArrayList<>();
 		for (int i = 0; i < modes.length; i++) {
-			extractLabel(graphics, client, i * wedge,
-					Component.translatable(labelKey(modes[i])), i == aimed, RADIUS + LABEL_GAP);
+			List<String> options = optionLabelsFor(modes[i]);
+			for (int o = 0; o < options.size(); o++) {
+				obstacles.add(CaptureMenuLabels.ringPlate(
+						CaptureMenuLabels.optionAngle(modes.length, i, options.size(), o),
+						client.font.width(options.get(o)), graphics.guiWidth(), graphics.guiHeight()));
+			}
+		}
+		for (int i = 0; i < modes.length; i++) {
+			Component label = Component.translatable(labelKey(modes[i]));
+			int[] plate = CaptureMenuLabels.modePlate(modes.length, i, client.font.width(label),
+					obstacles.toArray(int[][]::new), graphics.guiWidth(), graphics.guiHeight());
+			obstacles.add(plate);
+			boolean lit = i == aimed;
+			graphics.fill(plate[0], plate[1], plate[2], plate[3], lit ? LABEL_PLATE_AIMED : LABEL_PLATE);
+			graphics.centeredText(client.font, label, (plate[0] + plate[2]) / 2, plate[1] + 3,
+					lit ? LABEL_TEXT_AIMED : LABEL_TEXT);
 		}
 
 		// Only drawn once the cursor has actually reached the aimed option's radius — aimedOption
@@ -184,8 +199,14 @@ public final class CaptureMenuHud {
 		}
 
 		for (int i = 0; i < options.size(); i++) {
-			extractLabel(graphics, client, CaptureMenuLabels.optionAngle(wedgeCount, wedgeIndex, options.size(), i),
-					Component.literal(options.get(i)), i == aimedOption, CaptureMenuLabels.OPTION_LABEL_RADIUS);
+			Component label = Component.literal(options.get(i));
+			int[] plate = CaptureMenuLabels.ringPlate(
+					CaptureMenuLabels.optionAngle(wedgeCount, wedgeIndex, options.size(), i),
+					client.font.width(label), graphics.guiWidth(), graphics.guiHeight());
+			boolean aimed = i == aimedOption;
+			graphics.fill(plate[0], plate[1], plate[2], plate[3], aimed ? LABEL_PLATE_AIMED : LABEL_PLATE);
+			graphics.centeredText(client.font, label, (plate[0] + plate[2]) / 2, plate[1] + 3,
+					aimed ? LABEL_TEXT_AIMED : LABEL_TEXT);
 		}
 	}
 
@@ -239,6 +260,10 @@ public final class CaptureMenuHud {
 			case BIG_SCREENSHOT -> BigScreenshotSize.DIAL_OPTIONS.stream().map(BigScreenshotSize::token).toList();
 			case BURST -> Arrays.stream(Burst.DIAL_OPTIONS)
 					.mapToObj(seconds -> Component.translatable("voxelcam.burst.seconds", seconds).getString()).toList();
+			case TIMELAPSE -> Timelapse.isRunning() ? List.of()
+					: Arrays.stream(Timelapse.DIAL_OPTIONS)
+							.mapToObj(ticks -> Component.translatable("voxelcam.timelapse.ticks", ticks).getString())
+							.toList();
 		};
 	}
 
@@ -263,6 +288,9 @@ public final class CaptureMenuHud {
 			case SCREENSHOT -> "voxelcam.capturemenu.screenshot";
 			case BIG_SCREENSHOT -> "voxelcam.capturemenu.bigscreenshot";
 			case BURST -> "voxelcam.capturemenu.burst";
+			case TIMELAPSE -> Timelapse.isRunning()
+					? "voxelcam.capturemenu.timelapse.stop"
+					: "voxelcam.capturemenu.timelapse";
 		};
 	}
 }

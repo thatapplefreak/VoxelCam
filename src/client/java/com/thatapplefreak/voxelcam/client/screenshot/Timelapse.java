@@ -5,8 +5,10 @@ import net.minecraft.client.Minecraft;
 
 /**
  * A session-only timer that takes a plain screenshot every N ticks, for unattended
- * documentation of a build or a farm. Armed by {@code /voxelcam timelapse}, never persisted:
- * a run that survived a restart and fired into an unrelated world would be a bug.
+ * documentation of a build or a farm. Armed by {@code /voxelcam timelapse} or the capture
+ * menu. The run itself is never persisted: a timer that survived a restart and fired into an
+ * unrelated world would be a bug. The interval and count the menu starts with are preferences,
+ * and those are.
  *
  * <p>Shaped like {@link AutoCapture}: the interval is counted in ticks, a due frame is armed
  * as a flag, and {@link #beforeBlit()} consumes it where the frame is finished. Counting in
@@ -30,6 +32,18 @@ public final class Timelapse {
 	/** One hour at 20 ticks a second: long enough for a slow build, short enough that a typo
 	 * cannot arm a timer that looks stopped. */
 	public static final int MAX_INTERVAL_TICKS = 72_000;
+	/** One screenshot a second: slow enough to watch a build, fast enough that a short run
+	 * still shows change. */
+	public static final int DEFAULT_INTERVAL_TICKS = 20;
+	/** Half a minute at the default interval. Long enough to be worth starting from the menu,
+	 * short enough that a mistaken start does not fill the folder. */
+	public static final int DEFAULT_COUNT = 30;
+	/** Interval options on the capture menu's outer ring, in ticks. Four fit a 90° wedge. */
+	public static final int[] DIAL_OPTIONS = { 10, 20, 40, 100 };
+
+	/** Persisted through {@code VoxelCamConfig}. What the next menu-started run will use. */
+	private static volatile int intervalSetting = DEFAULT_INTERVAL_TICKS;
+	private static volatile int countSetting = DEFAULT_COUNT;
 
 	enum Gate {
 		CAPTURE,
@@ -50,6 +64,27 @@ public final class Timelapse {
 
 	public static boolean isRunning() {
 		return running;
+	}
+
+	public static int getIntervalTicks() {
+		return intervalSetting;
+	}
+
+	public static void setIntervalTicks(int ticks) {
+		intervalSetting = Math.clamp(ticks, MIN_INTERVAL_TICKS, MAX_INTERVAL_TICKS);
+	}
+
+	public static int getCount() {
+		return countSetting;
+	}
+
+	public static void setCount(int count) {
+		countSetting = Math.clamp(count, 1, MAX_COUNT);
+	}
+
+	/** Starts a run with the saved interval and count. The capture menu's start path. */
+	public static boolean beginWithDefaults() {
+		return begin(countSetting, intervalSetting);
 	}
 
 	/** Whether this frame's blit takes a timelapse frame. Valid after {@link #beforeFrame()}. */
@@ -242,5 +277,7 @@ public final class Timelapse {
 	/** Test-only reset. */
 	static void forgetAll() {
 		forgetSession();
+		intervalSetting = DEFAULT_INTERVAL_TICKS;
+		countSetting = DEFAULT_COUNT;
 	}
 }

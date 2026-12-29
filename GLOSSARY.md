@@ -33,8 +33,9 @@ How many seconds a burst covers, from two to five.
 _Avoid_: Burst count, burst size
 
 **Timelapse**:
-A session-only run that takes a plain screenshot every N ticks, started with
-`/voxelcam timelapse` and stopped with `/voxelcam timelapse stop` or by leaving the world.
+A session-only run that takes a plain screenshot every N ticks, started from the
+capture menu or `/voxelcam timelapse`, and stopped from the menu, `/voxelcam timelapse stop`,
+or by leaving the world.
 _Avoid_: Interval capture, slideshow, time-lapse (as two words in code or docs)
 
 **Frame** (of a burst):
@@ -71,8 +72,8 @@ One capture mode's sector of the capture menu.
 _Avoid_: Slice, segment
 
 **Outer ring**:
-The quick options (burst lengths, big screenshot sizes) that appear past a wedge's edge when the
-player aims far enough out.
+The quick options (burst lengths, big screenshot sizes, timelapse intervals) that appear past a
+wedge's edge when the player aims far enough out.
 _Avoid_: Sub-menu
 
 **Capture status**:

@@ -12,8 +12,8 @@ import net.minecraft.network.chat.Component;
 
 /**
  * {@code /voxelcam timelapse <interval> <count>} arms a session-only timer; {@code
- * /voxelcam timelapse stop} ends it. Interval and count are per-run parameters, not
- * preferences, so they are not a settings row and not a capture-menu wedge.
+ * /voxelcam timelapse stop} ends it. The command still takes an explicit interval and
+ * count; the capture menu starts with the values saved in settings.
  *
  * <p>Feedback goes through the command source, as {@code /bigscreenshot} does: a command's
  * reply belongs where the player typed it. The running indicator is the capture status HUD.

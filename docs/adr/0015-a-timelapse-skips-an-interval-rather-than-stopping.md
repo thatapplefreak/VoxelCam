@@ -21,5 +21,6 @@ whole run: a five-minute recording should still catch a death or a boss. The two
 the one-save slot, so a collision skips the timelapse interval or drops the moment, the same
 way any other busy save does.
 
-The run is session-only. Nothing about it is written to `voxelcam.json`. Leaving the world
-clears it.
+The run is session-only. Nothing about a run in progress is written to `voxelcam.json`.
+Leaving the world clears it. The interval and count the capture menu starts with are
+preferences, saved like burst length, and are not the run.

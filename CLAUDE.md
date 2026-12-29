@@ -319,9 +319,12 @@ Five things here each cost a playtest to find:
   vanilla takes a press on a released mouse as "click to regain focus", re-grabs it, re-centres
   the cursor and then clicks the button's key mapping, and the wheel moves the hotbar regardless.
 
-The outer ring (`CaptureMenu.OPTION_RADIUS`) offers `Burst.DIAL_OPTIONS` and
-`BigScreenshotSize.DIAL_OPTIONS`: four burst lengths (2–5 s, all of them) and five sizes, because
-eight would put labels 15° apart and colliding. `subOptionForAngle` clamps rather than wraps at a wedge's own edges. Below about 290 GUI pixels of height
+The outer ring (`CaptureMenu.OPTION_RADIUS`) offers `Burst.DIAL_OPTIONS`,
+`BigScreenshotSize.DIAL_OPTIONS` and `Timelapse.DIAL_OPTIONS`: four burst lengths (2–5 s, all of
+them), five sizes, and four timelapse intervals, because eight would put labels 15° apart and
+colliding. A fourth wedge puts those labels on the compass points. While a timelapse is running
+the timelapse wedge reads Stop and has no ring; the press is allowed through so the menu can
+stop the run. `subOptionForAngle` clamps rather than wraps at a wedge's own edges. Below about 290 GUI pixels of height
 (854x480 is 240) the lowest labels reach vanilla's hotbar and the hearts/food row, so
 `CaptureMenuLabels.plate` pulls such a label in along its own ray until it clears them. A pulled
 label lands inside `OPTION_RADIUS`, so that option alone starts being selected where its label
@@ -653,11 +656,12 @@ under the menu above it. `TitleScreenButtonTest` guards exactly that. The slot p
 the row's own spacing, and there is a fallback to the old position past the bottom full-width row
 for menu-replacing mods.
 
-**Config** — `VoxelCamConfig` persists ten settings to `voxelcam.json` (Gson, under
-`FabricLoader.getConfigDir()`): burst length in seconds, big-screenshot size, the manager's sort mode, its
-favourites-only filter, and the five automatic-capture settings (four per-trigger booleans plus
-`autoCaptureCooldownSeconds`), and `captureStatusHud`. Only three mirror an existing session-static holder
-(`Burst.getSeconds()`, `BigScreenshot.getSize()`, `SortMode.current()`). The other seven live *only* on
+**Config** — `VoxelCamConfig` persists twelve settings to `voxelcam.json` (Gson, under
+`FabricLoader.getConfigDir()`): burst length in seconds, big-screenshot size, timelapse interval
+and count, the manager's sort mode, its favourites-only filter, and the five automatic-capture
+settings (four per-trigger booleans plus `autoCaptureCooldownSeconds`), and `captureStatusHud`.
+Five mirror an existing session-static holder (`Burst.getSeconds()`, `BigScreenshot.getSize()`,
+`SortMode.current()`, `Timelapse.getIntervalTicks()`, `Timelapse.getCount()`). The other seven live *only* on
 `VoxelCamConfig.current()` — `favoritesOnly` is read in the manager's `init()` and written in
 `toggleFavoritesOnly()`, and `MomentTrigger`'s per-constant getter/setter lambdas point straight at
 their own flat field — rather than keeping a second copy that could drift. The fields stay flat, and
@@ -682,22 +686,23 @@ snapshot older than the one on disk, and `save` writes `voxelcam.json.tmp` and m
 file. Unordered truncate-and-write could interleave two saves into JSON that no longer parsed, which
 `load` answers with defaults that the next change writes over every setting.
 
-`Burst.setSeconds`, `BigScreenshot.setSize`, and `SortMode.setCurrent` deliberately do **not** call
+`Burst.setSeconds`, `BigScreenshot.setSize`, `Timelapse.setIntervalTicks`/`setCount`, and `SortMode.setCurrent` deliberately do **not** call
 `VoxelCamConfig.saveCurrent()` themselves — that would touch `FabricLoader.getInstance()` from
 `BurstTest`'s and `BigScreenshotTest`'s no-client unit suites, which currently exercise `setSeconds`
 directly. `saveCurrent()` is instead called explicitly from every place a setting actually changes
-at the player's hand: the capture menu's outer ring, `BigScreenshotCommand`, and the manager's sort
-button and favourites toggle — all of which already need a live client to run at all. `load()` (once,
-from `VoxelCamClient.onInitializeClient`) applies the three session-static settings directly and
+at the player's hand: the capture menu's outer ring, `BigScreenshotCommand`, the timelapse settings
+screen, and the manager's sort button and favourites toggle — all of which already need a live client to run at all. `load()` (once,
+from `VoxelCamClient.onInitializeClient`) applies the session-static settings directly and
 does not itself trigger a save, since restoring what was already on disk is not a change worth
 writing straight back.
 
 A settings screen (`GuiSettings`, reachable from a gear button in the manager, or from Mod Menu if
 installed — `VoxelCamModMenu`, `compileOnly` in `build.gradle` so it costs nothing for a player who
 does not have Mod Menu) reaches burst length across its full range and every `BigScreenshotSize`
-preset, complementing the ring's ladders for each. An "Automatic capture…" row opens
+preset, complementing the ring's ladders for each. A "Timelapse…" row opens
+`GuiTimelapseSettings` for the interval and count the menu starts with. An "Automatic capture…" row opens
 `GuiAutoCaptureSettings` — its own screen rather than four more rows, because `GuiSettings`
-positions its rows by hand with no scrolling. A "Capture status" `CycleButton` is its fourth row.
+positions its rows by hand with no scrolling. A "Capture status" `CycleButton` is its fifth row.
 Since 2.5.0 the rows are block-centred on `height / 2`, as `GuiAutoCaptureSettings`' are, rather
 than anchored and grown downward. That leaves room for about three more at vanilla's smallest
 scaled height, and `SettingsScreenTest` resizes to 320x240 and fails if any widget leaves the

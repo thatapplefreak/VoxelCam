@@ -40,7 +40,8 @@ public final class CaptureMenu {
 	public enum Mode {
 		SCREENSHOT,
 		BIG_SCREENSHOT,
-		BURST
+		BURST,
+		TIMELAPSE
 	}
 
 	/**
@@ -144,7 +145,9 @@ public final class CaptureMenu {
 			// ticksHeld and re-arm a menu that is already open.
 			return;
 		}
-		if (ScreenshotHandler.isSaving() || BigScreenshot.isBusy() || Burst.isBusy() || Timelapse.isRunning()) {
+		// A running timelapse is not a reason to refuse the press: the menu is how the player
+		// stops it without typing the command. A tap still reaches captureNow, which refuses.
+		if (ScreenshotHandler.isSaving() || BigScreenshot.isBusy() || Burst.isBusy()) {
 			CaptureStatus.postBusy();
 			return;
 		}
@@ -302,6 +305,7 @@ public final class CaptureMenu {
 			case SCREENSHOT -> ScreenshotHandler::captureNow;
 			case BIG_SCREENSHOT -> BigScreenshot::request;
 			case BURST -> Burst::request;
+			case TIMELAPSE -> CaptureMenu::fireTimelapse;
 		};
 		action.run();
 	}
@@ -323,6 +327,7 @@ public final class CaptureMenu {
 			}
 			case BIG_SCREENSHOT -> BigScreenshot.setSize(BigScreenshotSize.DIAL_OPTIONS.get(option));
 			case BURST -> Burst.setSeconds(Burst.DIAL_OPTIONS[option]);
+			case TIMELAPSE -> Timelapse.setIntervalTicks(Timelapse.DIAL_OPTIONS[option]);
 		}
 		// Unreachable from the unit suite: crossing into OPEN (where this is called from) already
 		// needs a real client, same as the busy-guard refusal and firing either mode do.
@@ -335,7 +340,32 @@ public final class CaptureMenu {
 			case SCREENSHOT -> 0;
 			case BIG_SCREENSHOT -> BigScreenshotSize.DIAL_OPTIONS.size();
 			case BURST -> Burst.DIAL_OPTIONS.length;
+			// While a run is going the wedge stops it, and a ring of intervals would offer a
+			// change the release cannot apply.
+			case TIMELAPSE -> Timelapse.isRunning() ? 0 : Timelapse.DIAL_OPTIONS.length;
 		};
+	}
+
+	/** Starts a run with the saved defaults, or stops the one already going. */
+	private static void fireTimelapse() {
+		if (Timelapse.isRunning()) {
+			Timelapse.Progress progress = Timelapse.progress();
+			Timelapse.cancel();
+			CaptureStatus.post(CaptureStatus.Kind.REFUSED, "voxelcam.timelapse.cancelled",
+					progress.taken(), progress.total(), progress.dropped());
+			return;
+		}
+		Minecraft client = Minecraft.getInstance();
+		if (client.level == null || client.player == null) {
+			CaptureStatus.post(CaptureStatus.Kind.REFUSED, "voxelcam.timelapse.unavailable");
+			return;
+		}
+		if (!Timelapse.beginWithDefaults()) {
+			CaptureStatus.postBusy();
+			return;
+		}
+		CaptureStatus.post(CaptureStatus.Kind.SAVED, "voxelcam.timelapse.started.menu",
+				Timelapse.getCount(), Timelapse.getIntervalTicks());
 	}
 
 	private static void freeCursor(Minecraft client) {

@@ -78,4 +78,33 @@ class TimelapseTest {
 		assertFalse(Timelapse.begin(4, 10));
 		assertEquals(3, Timelapse.progress().total());
 	}
+
+	@Test
+	void theMenuDefaultsAreAOneSecondIntervalAndThirtyFrames() {
+		assertEquals(20, Timelapse.DEFAULT_INTERVAL_TICKS);
+		assertEquals(30, Timelapse.DEFAULT_COUNT);
+		assertEquals(20, Timelapse.getIntervalTicks());
+		assertEquals(30, Timelapse.getCount());
+	}
+
+	@Test
+	void settingsClampToTheSameBoundsTheCommandEnforces() {
+		Timelapse.setIntervalTicks(1);
+		assertEquals(Timelapse.MIN_INTERVAL_TICKS, Timelapse.getIntervalTicks());
+		Timelapse.setIntervalTicks(Timelapse.MAX_INTERVAL_TICKS + 1);
+		assertEquals(Timelapse.MAX_INTERVAL_TICKS, Timelapse.getIntervalTicks());
+		Timelapse.setCount(0);
+		assertEquals(1, Timelapse.getCount());
+		Timelapse.setCount(Timelapse.MAX_COUNT + 1);
+		assertEquals(Timelapse.MAX_COUNT, Timelapse.getCount());
+	}
+
+	@Test
+	void aRequestStartsWithTheSavedDefaults() {
+		Timelapse.setIntervalTicks(40);
+		Timelapse.setCount(12);
+		assertTrue(Timelapse.beginWithDefaults());
+		assertEquals(12, Timelapse.progress().total());
+		assertTrue(Timelapse.isRunning());
+	}
 }

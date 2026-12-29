@@ -28,8 +28,8 @@ public class GuiSettings extends Screen {
 	private static final int ROW_HEIGHT = 20;
 	private static final int STEP_BUTTON_SIZE = 20;
 	private static final int ROW_GAP = 28;
-	/** Rows above Done: burst length, big-screenshot size, automatic capture, capture status. */
-	private static final int ROWS = 4;
+	/** Rows above Done: burst length, big-screenshot size, timelapse, automatic capture, capture status. */
+	private static final int ROWS = 5;
 
 	private final Screen parent;
 
@@ -51,7 +51,8 @@ public class GuiSettings extends Screen {
 		// bottom at vanilla's smallest scaled height, and a fifth would have pushed it off.
 		burstRowY = height / 2 - ((ROWS + 1) * ROW_GAP) / 2;
 		int sizeRowY = burstRowY + ROW_GAP;
-		int autoCaptureRowY = sizeRowY + ROW_GAP;
+		int timelapseRowY = sizeRowY + ROW_GAP;
+		int autoCaptureRowY = timelapseRowY + ROW_GAP;
 		int captureHudRowY = autoCaptureRowY + ROW_GAP;
 		int doneY = captureHudRowY + ROW_GAP + 16;
 
@@ -68,6 +69,14 @@ public class GuiSettings extends Screen {
 		bigScreenshotSizeButton = addRenderableWidget(Button.builder(sizeLabel(), b -> cycleBigScreenshotSize())
 				.bounds(centerX - ROW_WIDTH / 2, sizeRowY, ROW_WIDTH, ROW_HEIGHT).build());
 		bigScreenshotSizeButton.setTooltip(Tooltip.create(Component.translatable("voxelcam.tooltip.bigscreenshotsize")));
+
+		// Interval and count live on their own screen: two more stepper rows would not fit
+		// above Done at vanilla's smallest scaled height. See GuiTimelapseSettings.
+		Button timelapseButton = addRenderableWidget(
+				Button.builder(Component.translatable("voxelcam.settings.timelapse"),
+							b -> minecraft.setScreenAndShow(new GuiTimelapseSettings(this)))
+						.bounds(centerX - ROW_WIDTH / 2, timelapseRowY, ROW_WIDTH, ROW_HEIGHT).build());
+		timelapseButton.setTooltip(Tooltip.create(Component.translatable("voxelcam.tooltip.timelapse")));
 
 		// A row rather than four more toggles here: see GuiAutoCaptureSettings for why it is its own
 		// screen.
