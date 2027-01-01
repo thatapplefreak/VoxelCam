@@ -70,7 +70,7 @@ public class FilmstripTest implements FabricClientGameTest {
 				// The column is 54 wide here, too narrow for either full label.
 				Button setAsKey = button(screen, "voxelcam.burst.setaskey.short");
 				Button export = button(screen, "voxelcam.burst.exportanimation.short");
-				if (!scrollLeft.visible || !scrollRight.visible || !setAsKey.visible || !export.visible) {
+				if (!scrollLeft.isVisible() || !scrollRight.isVisible() || !setAsKey.isVisible() || !export.isVisible()) {
 					return "a selected burst should show its filmstrip buttons";
 				}
 				// Vanilla scrolls a label wider than the button less 2 on each side, and the

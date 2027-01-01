@@ -7,6 +7,7 @@ import com.thatapplefreak.voxelcam.client.screenshot.BigScreenshot;
 import com.thatapplefreak.voxelcam.client.screenshot.Burst;
 import com.thatapplefreak.voxelcam.client.screenshot.CaptureMenu;
 import com.thatapplefreak.voxelcam.client.screenshot.CaptureStatus;
+import com.thatapplefreak.voxelcam.client.screenshot.Timelapse;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -35,6 +36,7 @@ public class MinecraftClientMixin {
 		BigScreenshot.beforeFrame();
 		CaptureMenu.beforeFrame();
 		Burst.beforeFrame();
+		Timelapse.beforeFrame();
 		AutoCapture.beforeFrame();
 		// Last: it asks whether this frame will be read back, which every call above can change —
 		// BigScreenshot moves into CAPTURING here, CaptureMenu marks the frame it fires from, and
@@ -62,6 +64,9 @@ public class MinecraftClientMixin {
 		// CaptureMenu released into is already finished and menu-free — so the key frame is taken
 		// on the very blit a plain screenshot would have used, not one later.
 		Burst.beforeBlit();
+		// After Burst, before AutoCapture: a scheduled capture the player armed outranks an
+		// unbidden one, and yields to an oversized capture that has already claimed the frame.
+		Timelapse.beforeBlit();
 		// Last: an automatic capture is the only one nobody asked for, so it yields the frame to
 		// every deliberate capture above it rather than competing for the same in-flight slot.
 		AutoCapture.beforeBlit();

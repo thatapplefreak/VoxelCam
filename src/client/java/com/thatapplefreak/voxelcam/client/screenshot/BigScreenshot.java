@@ -100,7 +100,7 @@ public final class BigScreenshot {
 		// A save in flight refuses too, as it does for a burst and a plain screenshot. The key is
 		// checked at key-down, and a save can start during the hold that follows; beforeBlit joins
 		// the save counter without a cap on the strength of nothing else being in flight.
-		if (state != State.IDLE || ScreenshotHandler.isSaving()) {
+		if (state != State.IDLE || ScreenshotHandler.isSaving() || Timelapse.isRunning()) {
 			CaptureStatus.postBusy();
 			return;
 		}

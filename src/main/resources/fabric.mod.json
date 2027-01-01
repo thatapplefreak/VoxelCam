@@ -3,7 +3,7 @@
 	"id": "voxelcam",
 	"version": "${version}",
 	"name": "VoxelCam",
-	"description": "An in-game screenshot manager. Browse, rename, star and delete your screenshots, hold F2 for a capture menu with big screenshots and bursts, and share them without an account.",
+	"description": "An in-game screenshot manager. Browse, rename, star and delete your screenshots, hold F2 for a capture menu with big screenshots and bursts, run a timelapse, and share them without an account.",
 	"authors": [
 		"thatapplefreak"
 	],
@@ -25,7 +25,7 @@
 	],
 	"depends": {
 		"fabricloader": ">=0.20.1",
-		"minecraft": "~26.3",
+		"minecraft": "~26.4.1",
 		"java": ">=25",
 		"fabric-api": "*"
 	}

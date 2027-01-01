@@ -26,6 +26,7 @@ class CaptureMenuTest {
 		CaptureMenu.abort();
 		CaptureMenu.discardPendingCapture();
 		Burst.forgetBurst();
+		Timelapse.forgetAll();
 		ScreenshotHandler.forgetSavesInFlight();
 		CaptureStatus.forgetAll();
 	}
@@ -68,16 +69,13 @@ class CaptureMenuTest {
 	}
 
 	@Test
-	void offsetsResolveToTheGeometricallyCorrectWedgeForAThreeModeMenu() {
-		// Mouse above the anchor (screen-space y decreases upward) selects the first mode...
+	void offsetsResolveToTheGeometricallyCorrectWedgeForAFourModeMenu() {
+		// Mouse above the anchor (screen-space y decreases upward) selects the first mode.
+		// Four wedges put the others on the compass points: right, down, left.
 		assertEquals(CaptureMenu.Mode.SCREENSHOT, CaptureMenu.modeForOffset(0, -50));
-		// Straight down (0, 50) sits exactly on the boundary between the second and third wedges
-		// at three modes — floor((pi + pi/3) / (2*pi/3)) lands on floor(2.0), which double
-		// rounding could tip either way — so the other two modes are asserted off their own
-		// wedge centres instead: atan2(130, -75) is 2*pi/3 (the second wedge) and atan2(-130, -75)
-		// is 4*pi/3 (the third), both comfortably clear of either boundary.
-		assertEquals(CaptureMenu.Mode.BIG_SCREENSHOT, CaptureMenu.modeForOffset(130, 75));
-		assertEquals(CaptureMenu.Mode.BURST, CaptureMenu.modeForOffset(-130, 75));
+		assertEquals(CaptureMenu.Mode.BIG_SCREENSHOT, CaptureMenu.modeForOffset(50, 0));
+		assertEquals(CaptureMenu.Mode.BURST, CaptureMenu.modeForOffset(0, 50));
+		assertEquals(CaptureMenu.Mode.TIMELAPSE, CaptureMenu.modeForOffset(-50, 0));
 	}
 
 	/**
@@ -96,23 +94,23 @@ class CaptureMenuTest {
 
 	@Test
 	void aWedgesOwnCentreSelectsTheMiddleOption() {
-		double wedgeWidth = Math.PI * 2 / 3;
+		double wedgeWidth = Math.PI * 2 / 4;
 		double wedgeOneCenter = wedgeWidth;
-		assertEquals(2, CaptureMenu.subOptionForAngle(wedgeOneCenter, 3, 1, 5));
+		assertEquals(2, CaptureMenu.subOptionForAngle(wedgeOneCenter, 4, 1, 5));
 	}
 
 	@Test
 	void theWedgesOwnNearEdgeSelectsTheFirstOption() {
-		double wedgeWidth = Math.PI * 2 / 3;
+		double wedgeWidth = Math.PI * 2 / 4;
 		double wedgeOneCenter = wedgeWidth;
-		assertEquals(0, CaptureMenu.subOptionForAngle(wedgeOneCenter - wedgeWidth / 2 + 0.001, 3, 1, 5));
+		assertEquals(0, CaptureMenu.subOptionForAngle(wedgeOneCenter - wedgeWidth / 2 + 0.001, 4, 1, 5));
 	}
 
 	@Test
 	void theWedgesOwnFarEdgeSelectsTheLastOption() {
-		double wedgeWidth = Math.PI * 2 / 3;
+		double wedgeWidth = Math.PI * 2 / 4;
 		double wedgeOneCenter = wedgeWidth;
-		assertEquals(4, CaptureMenu.subOptionForAngle(wedgeOneCenter + wedgeWidth / 2 - 0.001, 3, 1, 5));
+		assertEquals(4, CaptureMenu.subOptionForAngle(wedgeOneCenter + wedgeWidth / 2 - 0.001, 4, 1, 5));
 	}
 
 	/**
@@ -142,10 +140,12 @@ class CaptureMenuTest {
 
 	@Test
 	void aWedgesOwnCentrePastOptionRadiusSelectsItsMiddleOption() {
-		// The same vectors offsetsResolveToTheGeometricallyCorrectWedgeForAThreeModeMenu uses for
-		// BIG_SCREENSHOT and BURST's own wedge centres — both already well past OPTION_RADIUS (90).
-		assertEquals(2, CaptureMenu.optionForOffset(130, 75));
-		assertEquals(2, CaptureMenu.optionForOffset(-130, 75));
+		// The same compass-point centres the four-mode wedge test uses, both well past
+		// OPTION_RADIUS (90). Big screenshot has five ring options, so the middle is 2;
+		// burst has four, and a wedge centre lands on the later of the two middle options.
+		assertEquals(2, CaptureMenu.optionForOffset(130, 0));
+		assertEquals(2, CaptureMenu.optionForOffset(0, 130));
+		assertEquals(2, CaptureMenu.optionForOffset(-130, 0));
 	}
 
 	// --- state machine, no Minecraft ------------------------------------------------------------
@@ -170,6 +170,17 @@ class CaptureMenuTest {
 
 		assertFalse(CaptureMenu.isArmed(), "a burst is still running");
 		assertEquals("voxelcam.recordingpleasewait", onlyNotice().key());
+	}
+
+	/** A running timelapse is the one busy state the menu still has to open for: stopping it
+	 * is a wedge on that menu, and refusing the press would leave only the command. */
+	@Test
+	void aPressWhileATimelapseIsRunningStillArmsTheMenu() {
+		assertTrue(Timelapse.begin(3, 20));
+
+		CaptureMenu.onKeyDown();
+
+		assertTrue(CaptureMenu.isArmed(), "the menu has to open so the player can stop the run");
 	}
 
 	/** Once the burst has stopped recording, its last frames are ordinary saves still encoding —

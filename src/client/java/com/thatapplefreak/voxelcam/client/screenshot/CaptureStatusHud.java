@@ -67,7 +67,10 @@ public final class CaptureStatusHud {
 		int y = MARGIN;
 
 		boolean busy = CaptureStatus.isBusyShowing();
-		if (Burst.isBusy()) {
+		if (Timelapse.isRunning()) {
+			extractTimelapseRow(graphics, client, y);
+			y += ROW_HEIGHT + ROW_GAP;
+		} else if (Burst.isBusy()) {
 			// In place of "Saving…" while a burst is still recording: it is the same busy state,
 			// and the more useful thing to say is how long is left. The HUD is already hidden on
 			// the frames the burst reads back, so this only ever shows between them.
@@ -89,6 +92,14 @@ public final class CaptureStatusHud {
 					notice.kind() == CaptureStatus.Kind.FAILED ? TEXT_FAILED : TEXT, notice.opacityAt(now));
 			y += ROW_HEIGHT + ROW_GAP;
 		}
+	}
+
+	/** Progress and the stop command, so a running timelapse is visible without opening chat. */
+	private static void extractTimelapseRow(GuiGraphicsExtractor graphics, Minecraft client, int y) {
+		Timelapse.Progress progress = Timelapse.progress();
+		Component text = Component.translatable("voxelcam.hud.timelapse",
+				progress.taken(), progress.total());
+		extractRow(graphics, client, y, text, RECORDING_RED, TEXT, 1F);
 	}
 
 	/** A red accent and a pulsing dot ahead of the seconds left. */
@@ -123,16 +134,26 @@ public final class CaptureStatusHud {
 		graphics.fill(MARGIN, y, MARGIN + ACCENT_WIDTH, y + ROW_HEIGHT, ACCENT_BUSY);
 
 		int top = y + (ROW_HEIGHT - SPINNER_SIZE) / 2;
+		extractSpinner(graphics, contentLeft, top, now);
+
+		graphics.text(client.font, text, textLeft, y + 3, TEXT, false);
+	}
+
+	/** The same eight-dot spinner the saving line uses, drawn with its top-left at {@code x,y}. */
+	public static void extractSpinner(GuiGraphicsExtractor graphics, int x, int y, long now) {
 		int lit = CaptureStatus.spinnerStepAt(now);
 		for (int i = 0; i < SPINNER_DOTS.length; i++) {
 			int behind = Math.floorMod(lit - i, SPINNER_DOTS.length);
 			int alpha = SPINNER_TRAIL_ALPHA[Math.min(behind, SPINNER_TRAIL_ALPHA.length - 1)];
-			int x = contentLeft + SPINNER_DOTS[i][0];
-			int dotY = top + SPINNER_DOTS[i][1];
-			graphics.fill(x, dotY, x + SPINNER_DOT, dotY + SPINNER_DOT, (alpha << 24) | (TEXT & 0x00FFFFFF));
+			int dotX = x + SPINNER_DOTS[i][0];
+			int dotY = y + SPINNER_DOTS[i][1];
+			graphics.fill(dotX, dotY, dotX + SPINNER_DOT, dotY + SPINNER_DOT, (alpha << 24) | (TEXT & 0x00FFFFFF));
 		}
+	}
 
-		graphics.text(client.font, text, textLeft, y + 3, TEXT, false);
+	/** Side of the spinner {@link #extractSpinner} draws, so a caller can centre it. */
+	public static int spinnerSize() {
+		return SPINNER_SIZE;
 	}
 
 	/**

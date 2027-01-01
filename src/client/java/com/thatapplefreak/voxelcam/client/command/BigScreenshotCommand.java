@@ -1,7 +1,7 @@
 package com.thatapplefreak.voxelcam.client.command;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -11,7 +11,7 @@ import com.thatapplefreak.voxelcam.client.screenshot.BigScreenshotSize;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -25,7 +25,7 @@ public final class BigScreenshotCommand {
 	private static final String ARGUMENT = "size";
 
 	private static final SuggestionProvider<FabricClientCommandSource> SUGGESTIONS =
-			(context, builder) -> SharedSuggestionProvider.suggest(BigScreenshotSize.tokens(), builder);
+			(context, builder) -> SuggestionContext.suggest(BigScreenshotSize.tokens(), builder);
 
 	private BigScreenshotCommand() {
 	}
@@ -44,7 +44,7 @@ public final class BigScreenshotCommand {
 	private static LiteralArgumentBuilder<FabricClientCommandSource> tree(String name) {
 		return ClientCommands.literal(name)
 				.executes(BigScreenshotCommand::report)
-				.then(ClientCommands.argument(ARGUMENT, StringArgumentType.word())
+				.then(ClientCommands.argument(ARGUMENT, StringArgument.word())
 						.suggests(SUGGESTIONS)
 						.executes(BigScreenshotCommand::set));
 	}
@@ -65,7 +65,7 @@ public final class BigScreenshotCommand {
 
 	private static int set(CommandContext<FabricClientCommandSource> context) {
 		FabricClientCommandSource source = context.getSource();
-		String token = StringArgumentType.getString(context, ARGUMENT);
+		String token = StringArgument.getString(context, ARGUMENT);
 
 		BigScreenshotSize size = BigScreenshotSize.parse(token);
 		if (size == null) {

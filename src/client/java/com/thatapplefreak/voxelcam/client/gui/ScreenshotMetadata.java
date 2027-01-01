@@ -102,6 +102,9 @@ public final class ScreenshotMetadata {
 		if (file == null) {
 			return null;
 		}
+		if (VoxelCamIO.isTimelapseFolder(file)) {
+			return dimensions(VoxelCamIO.previewFile(file));
+		}
 		Optional<Dimensions> cached = DIMENSIONS.get(file);
 		if (cached != null) {
 			return cached.orElse(null);
@@ -124,6 +127,9 @@ public final class ScreenshotMetadata {
 	public static CaptureContext captureContext(File file) {
 		if (file == null) {
 			return null;
+		}
+		if (VoxelCamIO.isTimelapseFolder(file)) {
+			return captureContext(VoxelCamIO.previewFile(file));
 		}
 		Optional<CaptureContext> cached = CONTEXTS.get(file);
 		if (cached != null) {
@@ -149,7 +155,20 @@ public final class ScreenshotMetadata {
 		if (cached != null) {
 			return cached;
 		}
-		boolean starred = Favorite.isStarred(file);
+		boolean starred;
+		if (VoxelCamIO.isTimelapseFolder(file)) {
+			// A starred frame is folded out of the main list, so the folder has to carry
+			// the star or favorites-only would hide it with no row left to open.
+			starred = false;
+			for (File frame : VoxelCamIO.timelapseFrames(file)) {
+				if (Favorite.isStarred(frame)) {
+					starred = true;
+					break;
+				}
+			}
+		} else {
+			starred = Favorite.isStarred(file);
+		}
 		STARRED.put(file, starred);
 		return starred;
 	}
@@ -184,6 +203,9 @@ public final class ScreenshotMetadata {
 		if (file == null) {
 			return null;
 		}
+		if (VoxelCamIO.isTimelapseFolder(file)) {
+			return moment(VoxelCamIO.previewFile(file));
+		}
 		Optional<MomentTag> cached = MOMENTS.get(file);
 		if (cached != null) {
 			return cached.orElse(null);
@@ -200,6 +222,9 @@ public final class ScreenshotMetadata {
 	 */
 	public static int animationFrames(File file) {
 		if (file == null) {
+			return 0;
+		}
+		if (VoxelCamIO.isTimelapseFolder(file)) {
 			return 0;
 		}
 		Integer cached = ANIMATION_FRAMES.get(file);
@@ -304,6 +329,12 @@ public final class ScreenshotMetadata {
 			return;
 		}
 		forgetFile(key);
+		if (VoxelCamIO.isTimelapseFolder(key)) {
+			for (File frame : VoxelCamIO.timelapseFrames(key)) {
+				forgetFile(frame);
+			}
+			return;
+		}
 		for (File frame : VoxelCamIO.burstFrames(screenshotsDir, key)) {
 			forgetFile(frame);
 		}
@@ -377,7 +408,7 @@ public final class ScreenshotMetadata {
 		if (cached != null) {
 			return cached;
 		}
-		long bytes = file.length();
+		long bytes = VoxelCamIO.byteSize(file);
 		String size;
 		if (bytes < 1024) {
 			size = bytes + " B";

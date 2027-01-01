@@ -2,7 +2,6 @@ package com.thatapplefreak.voxelcam.client.mixin;
 
 import com.thatapplefreak.voxelcam.client.screenshot.CaptureMenuHud;
 import com.thatapplefreak.voxelcam.client.screenshot.CaptureStatusHud;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,10 +23,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Hud.class)
 public class HudMixin {
 
-	@Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/DeltaTracker;)V",
+	@Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
 			at = @At("TAIL"))
-	private void voxelcam$extractCaptureHuds(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker,
-			CallbackInfo ci) {
+	private void voxelcam$extractCaptureHuds(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		// The menu first, so a notice stays readable over it, as it was while the menu was a
 		// Fabric element extracted ahead of this injection.
 		CaptureMenuHud.extractRenderState(graphics);

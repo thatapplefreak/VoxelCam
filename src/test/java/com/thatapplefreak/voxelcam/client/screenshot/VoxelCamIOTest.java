@@ -990,6 +990,108 @@ class VoxelCamIOTest {
 		assertFalse(VoxelCamIO.setAsKey(null));
 	}
 
+	@Test
+	void timelapseFramesStayOutOfTheMainListAndTheFolderIsListedInstead() throws IOException {
+		shot("plain.png", 2_000L);
+		File run = timelapseRun("2026-12-29_15.13.00");
+		frame(run, "2026-12-29_15.13.01.png");
+		frame(run, "2026-12-29_15.13.02.png");
+
+		VoxelCamIO.updateScreenShotFilesList(dir.toFile(), "");
+
+		assertEquals(List.of("2026-12-29_15.13.00", "plain.png"), names());
+		assertEquals(2, VoxelCamIO.timelapseFrameCount(run));
+		assertEquals("2026-12-29_15.13.01.png", VoxelCamIO.folderCover(run).getName());
+	}
+
+	@Test
+	void anEmptyTimelapseFolderIsNotListed() throws IOException {
+		timelapseRun("2026-12-29_15.13.00");
+
+		VoxelCamIO.updateScreenShotFilesList(dir.toFile(), "");
+
+		assertTrue(VoxelCamIO.getScreenShotFiles().isEmpty());
+	}
+
+	@Test
+	void searchFindsATimelapseFolderByAFrameInsideIt() throws IOException {
+		File run = timelapseRun("2026-12-29_15.13.00");
+		frame(run, "castle-keep.png");
+		shot("plain.png", 1_000L);
+
+		VoxelCamIO.updateScreenShotFilesList(dir.toFile(), "KEEP");
+
+		assertEquals(List.of("2026-12-29_15.13.00"), names());
+	}
+
+	@Test
+	void aFolderPreviewTakesTheFirstTwelveFrames() throws IOException {
+		File run = timelapseRun("2026-12-29_15.13.00");
+		for (int i = 1; i <= 13; i++) {
+			frame(run, String.format(java.util.Locale.ROOT, "frame-%02d.png", i));
+		}
+
+		List<File> preview = VoxelCamIO.folderPreviewFrames(run, 12);
+
+		assertEquals(12, preview.size());
+		assertEquals("frame-01.png", preview.get(0).getName());
+		assertEquals("frame-12.png", preview.get(11).getName());
+	}
+
+	@Test
+	void browsingATimelapseFolderListsItsFrames() throws IOException {
+		File run = timelapseRun("2026-12-29_15.13.00");
+		frame(run, "b.png");
+		frame(run, "a.png");
+		SortMode.setCurrent(SortMode.NAME_A_TO_Z);
+
+		VoxelCamIO.updateScreenShotFilesList(run, "");
+
+		assertEquals(List.of("a.png", "b.png"), names());
+	}
+
+	@Test
+	void renamingATimelapseFolderMovesTheFolderAndFollowsTheSelection() throws IOException {
+		File run = timelapseRun("2026-12-29_15.13.00");
+		frame(run, "2026-12-29_15.13.01.png");
+		VoxelCamIO.updateScreenShotFilesList(dir.toFile(), "");
+		VoxelCamIO.selectPhoto(run);
+
+		File renamed = VoxelCamIO.rename(run.getParentFile(), "castle");
+
+		assertEquals("castle", renamed.getName());
+		assertTrue(new File(renamed, "2026-12-29_15.13.01.png").isFile());
+		assertFalse(run.exists());
+		assertEquals(renamed, VoxelCamIO.getSelectedPhoto());
+	}
+
+	@Test
+	void deletingATimelapseFolderRemovesItsFrames() throws IOException {
+		File run = timelapseRun("2026-12-29_15.13.00");
+		File inside = frame(run, "2026-12-29_15.13.01.png");
+		shot("plain.png", 1_000L);
+		VoxelCamIO.updateScreenShotFilesList(dir.toFile(), "");
+		VoxelCamIO.selectPhoto(run);
+
+		assertTrue(VoxelCamIO.delete(VoxelCamIO.getScreenShotFiles()));
+
+		assertFalse(inside.exists());
+		assertFalse(run.exists());
+		assertEquals(List.of("plain.png"), names());
+	}
+
+	private File timelapseRun(String name) {
+		File run = dir.resolve(ScreenshotNamer.TIMELAPSE_FOLDER).resolve(name).toFile();
+		assertTrue(run.mkdirs());
+		return run;
+	}
+
+	private static File frame(File run, String name) throws IOException {
+		File file = new File(run, name);
+		Files.writeString(file.toPath(), "x");
+		return file;
+	}
+
 	private static List<String> names() {
 		return VoxelCamIO.getScreenShotFiles().stream().map(File::getName).toList();
 	}

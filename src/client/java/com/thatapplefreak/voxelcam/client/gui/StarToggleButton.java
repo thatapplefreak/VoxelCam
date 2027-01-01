@@ -3,9 +3,9 @@ package com.thatapplefreak.voxelcam.client.gui;
 import com.thatapplefreak.voxelcam.client.VoxelCamClient;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -36,10 +36,10 @@ public class StarToggleButton extends Button {
 	}
 
 	@Override
-	protected void extractContents(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+	protected void extractContents(GuiGraphicsExtractor context) {
 		extractDefaultSprite(context);
 		int tint = ARGB.color((int) (alpha * 255F), starred.getAsBoolean() ? GOLD : DIM_GREY);
-		context.blit(RenderPipelines.GUI_TEXTURED, TEXTURE,
+		context.blit(GuiPipeline.TEXTURED, TEXTURE,
 				getX() + (getWidth() - ICON_SIZE) / 2, getY() + (getHeight() - ICON_SIZE) / 2,
 				0F, 0F, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, ICON_SIZE, tint);
 	}

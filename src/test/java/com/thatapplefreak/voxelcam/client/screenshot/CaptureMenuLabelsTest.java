@@ -28,7 +28,7 @@ class CaptureMenuLabelsTest {
 	private static final int[][] SMALL_SCREENS = { { 427, 240 }, { 320, 240 }, { 427, 260 }, { 427, 280 } };
 	private static final int MODES = CaptureMenu.Mode.values().length;
 	private static final Map<String, Integer> MODE_LABEL_WIDTHS = Map.of("Screenshot", 58, "Big Screenshot", 76,
-			"Burst", 28);
+			"Burst", 28, "Timelapse", 54);
 
 	@Test
 	void noRingLabelLandsOnTheHotbarOrTheBarsAboveIt() {
@@ -106,21 +106,35 @@ class CaptureMenuLabelsTest {
 	@Test
 	void theCaptureMenuTestsAimsStillSelectWhatTheyDid() {
 		int[][] radii = radii(new int[] { 427, 240 });
-		assertEquals(-1, CaptureMenu.optionForOffset(65, 37.5, radii));
-		assertEquals(-1, CaptureMenu.optionForOffset(-65, 37.5, radii));
-		assertEquals(2, CaptureMenu.optionForOffset(195, 112.5, radii));
+		assertEquals(-1, CaptureMenu.optionForOffset(65, 0, radii));
+		assertEquals(-1, CaptureMenu.optionForOffset(0, 65, radii));
+		assertEquals(-1, CaptureMenu.optionForOffset(-65, 0, radii));
+		assertEquals(2, CaptureMenu.optionForOffset(195, 0, radii));
+		assertEquals(2, CaptureMenu.optionForOffset(0, 195, radii));
+		assertEquals(2, CaptureMenu.optionForOffset(-195, 0, radii));
 		assertEquals(-1, CaptureMenu.optionForOffset(0, 50, radii));
 		assertEquals(-1, CaptureMenu.optionForOffset(80, 0, radii));
-		assertEquals(2, CaptureMenu.optionForOffset(130, 75, radii));
-		assertEquals(2, CaptureMenu.optionForOffset(-130, 75, radii));
+		assertEquals(2, CaptureMenu.optionForOffset(130, 0, radii));
+		assertEquals(2, CaptureMenu.optionForOffset(0, 130, radii));
+		assertEquals(2, CaptureMenu.optionForOffset(-130, 0, radii));
 	}
 
 	@Test
 	void ringLabelsClearTheDialEachOtherAndTheModeLabels() {
 		// en_us only: the pirate "Flurry o' Maps" already meets "4s" on the Burst ring, a clash in
 		// the mode label's own width that is older than this placement and not one it can fix.
-		String[] modeNames = { "Screenshot", "Big Screenshot", "Burst" };
+		String[] modeNames = { "Screenshot", "Big Screenshot", "Burst", "Timelapse" };
 		for (int[] screen : SMALL_SCREENS) {
+			List<int[]> obstacles = new ArrayList<>();
+			for (CaptureMenu.Mode mode : ringModes()) {
+				obstacles.addAll(ringPlates(mode, screen));
+			}
+			int[][] modePlates = new int[MODES][];
+			for (int m = 0; m < MODES; m++) {
+				modePlates[m] = CaptureMenuLabels.modePlate(MODES, m, MODE_LABEL_WIDTHS.get(modeNames[m]),
+						obstacles.toArray(int[][]::new), screen[0], screen[1]);
+				obstacles.add(modePlates[m]);
+			}
 			for (CaptureMenu.Mode mode : ringModes()) {
 				List<int[]> plates = ringPlates(mode, screen);
 				for (int i = 0; i < plates.size(); i++) {
@@ -131,10 +145,7 @@ class CaptureMenuLabelsTest {
 						assertFalse(intersects(plate, plates.get(j)), mode + " options " + i + " and " + j);
 					}
 					for (int m = 0; m < MODES; m++) {
-						int[] modePlate = CaptureMenuLabels.plate(m * Math.PI * 2 / MODES,
-								CaptureMenuHud.RADIUS + CaptureMenuHud.LABEL_GAP, MODE_LABEL_WIDTHS.get(modeNames[m]),
-								screen[0], screen[1]);
-						assertFalse(intersects(plate, modePlate),
+						assertFalse(intersects(plate, modePlates[m]),
 								mode + " option " + i + " overlaps \"" + modeNames[m] + "\"");
 					}
 				}
@@ -163,13 +174,14 @@ class CaptureMenuLabelsTest {
 	}
 
 	private static List<CaptureMenu.Mode> ringModes() {
-		return List.of(CaptureMenu.Mode.BIG_SCREENSHOT, CaptureMenu.Mode.BURST);
+		return List.of(CaptureMenu.Mode.BIG_SCREENSHOT, CaptureMenu.Mode.BURST, CaptureMenu.Mode.TIMELAPSE);
 	}
 
 	private static List<String> optionLabels(CaptureMenu.Mode mode) {
 		return switch (mode) {
 			case BIG_SCREENSHOT -> BigScreenshotSize.DIAL_OPTIONS.stream().map(BigScreenshotSize::token).toList();
 			case BURST -> Arrays.stream(Burst.DIAL_OPTIONS).mapToObj(seconds -> seconds + "s").toList();
+			case TIMELAPSE -> Arrays.stream(Timelapse.DIAL_OPTIONS).mapToObj(ticks -> ticks + "t").toList();
 			case SCREENSHOT -> List.of();
 		};
 	}
@@ -179,7 +191,8 @@ class CaptureMenuLabelsTest {
 		int[][] radii = new int[MODES][];
 		for (CaptureMenu.Mode mode : CaptureMenu.Mode.values()) {
 			int[] widths = optionLabels(mode).stream().mapToInt(CaptureMenuLabelsTest::width).toArray();
-			radii[mode.ordinal()] = CaptureMenuLabels.optionRadii(MODES, mode.ordinal(), widths, screen[0], screen[1]);
+			radii[mode.ordinal()] = CaptureMenuLabels.optionRadii(MODES, mode.ordinal(), widths,
+					screen[0], screen[1]);
 		}
 		return radii;
 	}
@@ -189,8 +202,7 @@ class CaptureMenuLabelsTest {
 		List<int[]> plates = new ArrayList<>();
 		for (int i = 0; i < labels.size(); i++) {
 			double angle = CaptureMenuLabels.optionAngle(MODES, mode.ordinal(), labels.size(), i);
-			plates.add(CaptureMenuLabels.plate(angle, CaptureMenuLabels.OPTION_LABEL_RADIUS,
-					width(labels.get(i)), screen[0], screen[1]));
+			plates.add(CaptureMenuLabels.ringPlate(angle, width(labels.get(i)), screen[0], screen[1]));
 		}
 		return plates;
 	}

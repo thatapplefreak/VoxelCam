@@ -57,6 +57,8 @@ class VoxelCamConfigTest {
 		original.autoCaptureDeath = false;
 		original.autoCaptureNewDimension = false;
 		original.autoCaptureCooldownSeconds = 42;
+		original.timelapseIntervalTicks = 40;
+		original.timelapseCount = 12;
 
 		VoxelCamConfig.save(original, configFile());
 		VoxelCamConfig read = VoxelCamConfig.load(configFile());
@@ -70,6 +72,8 @@ class VoxelCamConfigTest {
 		assertFalse(read.autoCaptureDeath);
 		assertFalse(read.autoCaptureNewDimension);
 		assertEquals(42, read.autoCaptureCooldownSeconds);
+		assertEquals(40, read.timelapseIntervalTicks);
+		assertEquals(12, read.timelapseCount);
 	}
 
 	@Test
@@ -101,6 +105,8 @@ class VoxelCamConfigTest {
 		assertEquals(4, config.burstSeconds);
 		assertTrue(config.autoCaptureAdvancement, "an older file must not read as every trigger off");
 		assertEquals(new VoxelCamConfig().autoCaptureCooldownSeconds, config.autoCaptureCooldownSeconds);
+		assertEquals(new VoxelCamConfig().timelapseIntervalTicks, config.timelapseIntervalTicks);
+		assertEquals(new VoxelCamConfig().timelapseCount, config.timelapseCount);
 	}
 
 	/** The old {@code burstLength} counted frames; read as seconds, a saved 8 or 20 would be a
@@ -274,6 +280,25 @@ class VoxelCamConfigTest {
 		assertFalse(snapshot.autoCaptureNewDimension);
 		assertEquals(42, snapshot.autoCaptureCooldownSeconds);
 		assertFalse(snapshot.captureStatusHud);
+	}
+
+	/** Interval and count live on {@code Timelapse}, like burst length. A snapshot that left
+	 * them at the field defaults would write those defaults back the next time anything else
+	 * was saved, undoing a ring pick or a settings click. */
+	@Test
+	void snapshotReadsTimelapseDefaultsOffTheSession() {
+		com.thatapplefreak.voxelcam.client.screenshot.Timelapse.setIntervalTicks(40);
+		com.thatapplefreak.voxelcam.client.screenshot.Timelapse.setCount(12);
+		try {
+			VoxelCamConfig snapshot = VoxelCamConfig.snapshot();
+			assertEquals(40, snapshot.timelapseIntervalTicks);
+			assertEquals(12, snapshot.timelapseCount);
+		} finally {
+			com.thatapplefreak.voxelcam.client.screenshot.Timelapse.setIntervalTicks(
+					com.thatapplefreak.voxelcam.client.screenshot.Timelapse.DEFAULT_INTERVAL_TICKS);
+			com.thatapplefreak.voxelcam.client.screenshot.Timelapse.setCount(
+					com.thatapplefreak.voxelcam.client.screenshot.Timelapse.DEFAULT_COUNT);
+		}
 	}
 
 	@Test

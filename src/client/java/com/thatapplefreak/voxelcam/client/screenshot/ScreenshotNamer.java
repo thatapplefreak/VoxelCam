@@ -28,7 +28,40 @@ public final class ScreenshotNamer {
 	// carrying a frame's position across untouched rather than renumbering it.
 	private static final Pattern BURST_FRAME_SUFFIX = Pattern.compile("(.+)(_burst\\d+)\\.png$");
 
+	/** Parent of every timelapse run, inside the screenshots folder. */
+	public static final String TIMELAPSE_FOLDER = "timelapse";
+
 	private ScreenshotNamer() {
+	}
+
+	/**
+	 * Creates {@code screenshots/timelapse/<stamp>/} for one run. The stamp is the same
+	 * {@code yyyy-MM-dd_HH.mm.ss} a screenshot uses, with the same {@code _2} suffix when
+	 * two runs start in one second, so the manager can show the folder with the friendly
+	 * time it already gives a capture name.
+	 *
+	 * <p>{@code mkdir} rather than a probe: the folder is the reservation. Two runs that
+	 * both saw a free name would otherwise write into one folder.
+	 *
+	 * @return the new folder, or null if it could not be created
+	 */
+	public static File createTimelapseRun(File screenshotsDir) {
+		File root = new File(screenshotsDir, TIMELAPSE_FOLDER);
+		if (!root.isDirectory() && !root.mkdirs()) {
+			return null;
+		}
+		String name = STAMP.format(LocalDateTime.now());
+		int suffix = 1;
+		while (true) {
+			File candidate = new File(root, suffix == 1 ? name : name + "_" + suffix);
+			if (candidate.mkdir()) {
+				return candidate;
+			}
+			if (!candidate.exists()) {
+				return null;
+			}
+			suffix++;
+		}
 	}
 
 	public static File getScreenshotName(File screenshotsDir) {

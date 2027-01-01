@@ -356,7 +356,7 @@ public class ManagerFocusTest implements FabricClientGameTest {
 	 */
 	private void shiftTab() {
 		context.runOnClient(client -> {
-			KeyEvent tab = new KeyEvent(InputConstants.KEY_TAB, 9, 1);
+			KeyEvent tab = new KeyEvent(InputConstants.KEY_TAB, 9, 1, false);
 			client.keyboardHandler.keyPress(client.getWindow().handle(), InputConstants.PRESS, tab);
 			client.keyboardHandler.keyPress(client.getWindow().handle(), InputConstants.RELEASE, tab);
 		});
@@ -387,7 +387,7 @@ public class ManagerFocusTest implements FabricClientGameTest {
 		int[] at = context.computeOnClient(client -> {
 			int scale = client.getWindow().getGuiScale();
 			for (GuiEventListener child : client.gui.screen().children()) {
-				if (child instanceof AbstractWidget widget && widget.visible && which.test(widget)) {
+				if (child instanceof AbstractWidget widget && widget.isVisible() && which.test(widget)) {
 					return new int[] {(widget.getX() + widget.getWidth() / 2) * scale,
 							(widget.getY() + widget.getHeight() / 2) * scale};
 				}

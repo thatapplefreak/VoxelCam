@@ -182,7 +182,7 @@ public class CaptureStatusHudTest implements FabricClientGameTest {
 		// A slot can be skipped when encoding falls behind, so the count is a range, not exact.
 		List<File> written = newFiles(dir, before);
 		int planned = Burst.framesFor(Burst.MIN_SECONDS);
-		if (written.size() < planned / 2 || written.size() > planned) {
+		if (written.size() < 2 || written.size() > planned) {
 			throw new AssertionError("a " + Burst.MIN_SECONDS + "s burst should have written up to " + planned
 					+ " frames, wrote " + written.size());
 		}

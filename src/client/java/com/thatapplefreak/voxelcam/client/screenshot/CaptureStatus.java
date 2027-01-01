@@ -164,7 +164,13 @@ public final class CaptureStatus {
 	}
 
 	static String busyKey(boolean burstRecording) {
-		return burstRecording ? "voxelcam.recordingpleasewait" : "voxelcam.savingpleasewait";
+		if (burstRecording) {
+			return "voxelcam.recordingpleasewait";
+		}
+		if (Timelapse.isRunning()) {
+			return "voxelcam.timelapsepleasewait";
+		}
+		return "voxelcam.savingpleasewait";
 	}
 
 	/**
@@ -260,13 +266,16 @@ public final class CaptureStatus {
 	 *   <li>a burst frame this frame's head settled on — only those, so the recording cue can
 	 *       show on every frame in between;</li>
 	 *   <li>an automatic moment whose gate takes this frame — only that frame, since a moment can
-	 *       wait seconds for an arrival to come into view.</li>
+	 *       wait seconds for an arrival to come into view;</li>
+	 *   <li>a timelapse frame whose gate takes this frame — only that frame, so the running
+	 *       indicator can show between shots.</li>
 	 * </ul>
 	 * Over-hiding costs a frame of a notice; under-hiding puts it in a PNG. So each term errs wide.
 	 */
 	static boolean capturesFrame(boolean bigScreenshotCapturing, boolean menuCapturePending,
-			boolean burstCapturing, boolean momentPending) {
-		return bigScreenshotCapturing || menuCapturePending || burstCapturing || momentPending;
+			boolean burstCapturing, boolean momentPending, boolean timelapsePending) {
+		return bigScreenshotCapturing || menuCapturePending || burstCapturing || momentPending
+				|| timelapsePending;
 	}
 
 	/**
@@ -276,7 +285,7 @@ public final class CaptureStatus {
 	 */
 	public static void beforeFrame() {
 		frameIsCaptured = capturesFrame(BigScreenshot.isCapturing(), CaptureMenu.capturesThisFrame(),
-				Burst.capturesThisFrame(), AutoCapture.capturesThisFrame());
+				Burst.capturesThisFrame(), AutoCapture.capturesThisFrame(), Timelapse.capturesThisFrame());
 
 		long now = Util.getMillis();
 		boolean nowBusy = busyAt(ScreenshotHandler.savesInFlight(), BigScreenshot.isBusy(), Burst.isBusy());

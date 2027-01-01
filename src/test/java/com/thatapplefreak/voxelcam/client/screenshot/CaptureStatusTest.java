@@ -175,10 +175,11 @@ class CaptureStatusTest {
 
 	@Test
 	void anyPathAboutToReadTheFrameBackHidesTheHud() {
-		assertFalse(CaptureStatus.capturesFrame(false, false, false, false));
-		assertTrue(CaptureStatus.capturesFrame(true, false, false, false));
-		assertTrue(CaptureStatus.capturesFrame(false, true, false, false));
-		assertTrue(CaptureStatus.capturesFrame(false, false, true, false));
-		assertTrue(CaptureStatus.capturesFrame(false, false, false, true));
+		assertFalse(CaptureStatus.capturesFrame(false, false, false, false, false));
+		assertTrue(CaptureStatus.capturesFrame(true, false, false, false, false));
+		assertTrue(CaptureStatus.capturesFrame(false, true, false, false, false));
+		assertTrue(CaptureStatus.capturesFrame(false, false, true, false, false));
+		assertTrue(CaptureStatus.capturesFrame(false, false, false, true, false));
+		assertTrue(CaptureStatus.capturesFrame(false, false, false, false, true));
 	}
 }

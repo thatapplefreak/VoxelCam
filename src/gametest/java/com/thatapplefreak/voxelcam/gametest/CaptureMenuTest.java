@@ -46,7 +46,7 @@ public class CaptureMenuTest implements FabricClientGameTest {
 			assertAHeldAndAimedReleaseTakesTheAimedMode(context, dir);
 			assertAimingPastTheRingCommitsItsOption(context, dir);
 			assertAnAimedReleaseWithTheHudHiddenTakesTheAimedMode(context, dir);
-			assertTheThreeWedgeDialRendersCorrectly(context);
+			assertTheFourWedgeDialRendersCorrectly(context);
 			assertEscapeCancelsWithoutCapturingOrPausing(context, dir);
 			assertMouseButtonsAndTheWheelDoNothingWhileTheMenuIsOpen(context, dir);
 			assertOpeningAScreenWhileHeldAbortsWithoutCapturing(context, dir);
@@ -73,7 +73,7 @@ public class CaptureMenuTest implements FabricClientGameTest {
 		context.getInput().holdKey(InputConstants.KEY_F2);
 		try {
 			context.waitFor(client -> CaptureMenu.isOpen(), 200);
-			context.getInput().moveCursor(-130, 75);
+			context.getInput().moveCursor(0, 130);
 			context.waitFor(client -> CaptureMenu.aimedMode() == CaptureMenu.Mode.BURST, 100);
 
 			context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
@@ -205,11 +205,9 @@ public class CaptureMenuTest implements FabricClientGameTest {
 		try {
 			context.waitFor(client -> CaptureMenu.isOpen(), 200);
 
-			// Aimed at the second wedge's centre (down-right, 120° clockwise from straight up)
-			// rather than straight down: with three modes, straight down sits exactly on the
-			// second/third wedge boundary, which floating-point rounding could tip either way.
-			// Same magnitude as the two-mode version this replaced, well clear of the dead zone.
-			context.getInput().moveCursor(130, 75);
+			// Aimed at the second wedge's centre (straight right, 90° clockwise from straight up).
+			// With four modes the compass points are the wedge centres, well clear of the dead zone.
+			context.getInput().moveCursor(130, 0);
 			context.waitFor(client -> CaptureMenu.aimedMode() == CaptureMenu.Mode.BIG_SCREENSHOT, 100);
 		} finally {
 			context.getInput().releaseKey(InputConstants.KEY_F2);
@@ -246,11 +244,11 @@ public class CaptureMenuTest implements FabricClientGameTest {
 
 			// moveCursor moves the real, unscaled cursor, but CaptureMenu's aim offset is in
 			// GUI-scaled space (mouseHandler.getScaledXPos/YPos) — at this window's own GUI
-			// scale, (130, 75) only reaches OPTION_RADIUS's dead-zone-sized cousin, not
+			// scale, (130, 0) only reaches OPTION_RADIUS's dead-zone-sized cousin, not
 			// OPTION_RADIUS (90) itself, which is why the mode-only assertion above this method
-			// gets away with the smaller vector and this one cannot. Same 130:75 ratio — same
-			// wedge centre, same angle — just scaled up for a comfortable margin past 90.
-			context.getInput().moveCursor(390, 225);
+			// gets away with the smaller vector and this one cannot. Same straight-right aim,
+			// just scaled up for a comfortable margin past 90.
+			context.getInput().moveCursor(390, 0);
 			context.waitFor(client -> CaptureMenu.aimedMode() == CaptureMenu.Mode.BIG_SCREENSHOT
 					&& CaptureMenu.aimedOption() == 2, 100);
 			// A frame for the HUD to actually draw the ring before the screenshot below.
@@ -302,7 +300,7 @@ public class CaptureMenuTest implements FabricClientGameTest {
 				context.waitFor(client -> CaptureMenu.isOpen(), 200);
 
 				// The big screenshot wedge's centre, as in the aimed release above.
-				context.getInput().moveCursor(130, 75);
+				context.getInput().moveCursor(130, 0);
 				context.waitFor(client -> CaptureMenu.aimedMode() == CaptureMenu.Mode.BIG_SCREENSHOT, 100);
 				// For a human: the capture menu has to be on screen with the HUD hidden, not only
 				// aimable. Taken before the listing, since it lands in the same folder.
@@ -329,20 +327,17 @@ public class CaptureMenuTest implements FabricClientGameTest {
 	}
 
 	/**
-	 * "Zero geometry work for a third wedge" is true of the code but not of verifying it: at
-	 * three modes the labels sit at 120° and 240° rather than directly opposite each other, where
-	 * the label's screen-edge clamp does real work for the first time and the sector dividers are
-	 * unevenly spaced for the first time. A screenshot is what catches a dial that compiles fine
-	 * and still looks wrong. Escapes out afterwards so nothing is captured.
+	 * A fourth wedge puts the labels on the compass points. A screenshot is what catches a dial
+	 * that compiles fine and still looks wrong. Escapes out afterwards so nothing is captured.
 	 */
-	private static void assertTheThreeWedgeDialRendersCorrectly(ClientGameTestContext context) {
+	private static void assertTheFourWedgeDialRendersCorrectly(ClientGameTestContext context) {
 		context.getInput().holdKey(InputConstants.KEY_F2);
 		try {
 			context.waitFor(client -> CaptureMenu.isOpen(), 200);
-			context.getInput().moveCursor(-130, 75);
+			context.getInput().moveCursor(0, 130);
 			context.waitFor(client -> CaptureMenu.aimedMode() == CaptureMenu.Mode.BURST, 100);
 			context.waitTicks(2);
-			context.takeScreenshot("capture-menu-three-wedges");
+			context.takeScreenshot("capture-menu-four-wedges");
 
 			context.getInput().pressKey(InputConstants.KEY_ESCAPE);
 			context.waitTicks(10);

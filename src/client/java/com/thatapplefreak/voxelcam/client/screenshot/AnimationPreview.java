@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
@@ -267,8 +266,8 @@ public final class AnimationPreview {
 			int width = image.getWidth();
 			int height = image.getHeight();
 			try {
-				Minecraft.getInstance().getTextureManager().register(id,
-						new DynamicTexture(decoded.file()::getName, image));
+				ScreenshotTextures.register(id, decoded.file()::getName, image);
+				image.close();
 			} catch (Exception e) {
 				VoxelCamClient.LOGGER.warn("Failed to upload animation frame {} of {}", i, decoded.file(), e);
 				image.close();

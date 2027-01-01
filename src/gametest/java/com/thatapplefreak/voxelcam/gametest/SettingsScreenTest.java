@@ -6,8 +6,10 @@ import com.thatapplefreak.voxelcam.client.VoxelCamConfig;
 import com.thatapplefreak.voxelcam.client.gui.GuiAutoCaptureSettings;
 import com.thatapplefreak.voxelcam.client.gui.GuiScreenShotManager;
 import com.thatapplefreak.voxelcam.client.gui.GuiSettings;
+import com.thatapplefreak.voxelcam.client.gui.GuiTimelapseSettings;
 import com.thatapplefreak.voxelcam.client.screenshot.BigScreenshot;
 import com.thatapplefreak.voxelcam.client.screenshot.Burst;
+import com.thatapplefreak.voxelcam.client.screenshot.Timelapse;
 import com.thatapplefreak.voxelcam.client.screenshot.MomentTrigger;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -46,6 +48,7 @@ public class SettingsScreenTest implements FabricClientGameTest {
 		assertGearButtonOpensSettings(context);
 		assertBurstLengthStepsAndPersists(context);
 		assertBigScreenshotSizeButtonReflectsState(context);
+		assertTimelapseDefaultsStepAndPersist(context);
 		assertAutoCaptureTogglesAndPersists(context);
 		assertCaptureStatusTogglesAndPersists(context);
 		assertEveryRowFitsTheSmallestWindow(context);
@@ -119,6 +122,45 @@ public class SettingsScreenTest implements FabricClientGameTest {
 		if (!labels.contains(expected)) {
 			throw new AssertionError("settings screen should show \"" + expected + "\", offers " + labels);
 		}
+	}
+
+	private static void assertTimelapseDefaultsStepAndPersist(ClientGameTestContext context) {
+		context.clickScreenButton("voxelcam.settings.timelapse");
+		context.waitForScreen(GuiTimelapseSettings.class);
+
+		int before = context.computeOnClient(client -> Timelapse.getCount());
+		int intervalBefore = context.computeOnClient(client -> Timelapse.getIntervalTicks());
+		// The label has to be unique on this screen: clickScreenButton matches the translated
+		// text, and a second "+" would press the interval stepper instead.
+		context.clickScreenButton("voxelcam.settings.timelapsecountplus");
+		context.waitTicks(20);
+		int after = context.computeOnClient(client -> Timelapse.getCount());
+		if (after != before + 1) {
+			throw new AssertionError("timelapse count should have gone from " + before
+					+ " to " + (before + 1) + ", was " + after);
+		}
+		int intervalAfter = context.computeOnClient(client -> Timelapse.getIntervalTicks());
+		if (intervalAfter != intervalBefore) {
+			throw new AssertionError("the count stepper should not have changed the interval, was "
+					+ intervalAfter);
+		}
+		int written = context.computeOnClient(client -> {
+			File configFile = FabricLoader.getInstance().getConfigDir().resolve("voxelcam.json").toFile();
+			try {
+				JsonObject parsed = JsonParser.parseString(Files.readString(configFile.toPath())).getAsJsonObject();
+				return parsed.get("timelapseCount").getAsInt();
+			} catch (IOException e) {
+				throw new AssertionError("could not read voxelcam.json", e);
+			}
+		});
+		if (written != after) {
+			throw new AssertionError("voxelcam.json should record timelapse count " + after + ", recorded " + written);
+		}
+
+		context.clickScreenButton("voxelcam.settings.timelapsecountminus");
+		context.waitTicks(20);
+		context.clickScreenButton("voxelcam.done");
+		context.waitForScreen(GuiSettings.class);
 	}
 
 	/**
